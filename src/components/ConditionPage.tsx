@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { listApis } from '../api/apis';
-import { createCondition, type CreateConditionBody } from '../api/conditions';
+import { createCondition, type CronConditionBody } from '../api/conditions';
 import { useApiMutation } from '../hooks/useApiMutation';
 import { useApiQuery } from '../hooks/useApiQuery';
 import type { ApiDefinition, CallbackInfo } from '../models/apiDefinition';
@@ -15,6 +15,7 @@ import {
 } from './ApiParameterInput';
 import { CallbackSelect } from './CallbackSelect';
 import { CatalogSelect } from './CatalogSelect';
+import { ConditionHookInfo } from './ConditionHookInfo';
 import { ConditionsTable } from './ConditionsTable';
 import { CopyButton } from './CopyButton';
 import { ErrorBanner } from './ErrorBanner';
@@ -40,7 +41,11 @@ const INTERVAL_PRESETS = [
   { seconds: 86400, label: t('1 dia', '1 day') },
 ];
 
+// Quien cambia el status: el cronjob consultando una API, o un sistema externo por POST /hook/condition
+type ConditionSource = 'cron' | 'webhook';
+
 interface ConditionFormValues {
+  source: ConditionSource;
   tag: string;
   name: string;
   description: string;
@@ -54,6 +59,7 @@ interface ConditionFormValues {
 }
 
 const EMPTY_FORM: ConditionFormValues = {
+  source: 'cron',
   tag: '',
   name: '',
   description: '',
@@ -66,7 +72,8 @@ const EMPTY_FORM: ConditionFormValues = {
   visibility: EMPTY_VISIBILITY_FORM,
 };
 
-type FieldErrors = Partial<Record<keyof CreateConditionBody, string>>;
+// Las claves de la condicion del cronjob incluyen todas las de la de webhook
+type FieldErrors = Partial<Record<keyof CronConditionBody, string>>;
 
 // Valores iniciales de los parametros (de la API o del callback): el default o vacio
 function defaultParameters(parameters: ParameterDefinition[]): Record<string, string> {
@@ -141,7 +148,7 @@ export function ConditionPage() {
   const set = <K extends keyof ConditionFormValues>(key: K, value: ConditionFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 
-  const fieldError = (field: keyof CreateConditionBody) => clientErrors[field] ?? mutation.error?.fieldErrors[field];
+  const fieldError = (field: keyof CronConditionBody) => clientErrors[field] ?? mutation.error?.fieldErrors[field];
 
   const selectApi = (id: string) => {
     const api = apiOptions.find((item) => item.id === id) ?? null;
@@ -177,14 +184,15 @@ export function ConditionPage() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const { api, callback, typeCondition } = values;
+    const webhook = values.source === 'webhook';
 
     const errors: FieldErrors = {};
     if (!values.tag.trim()) errors.tag = t('El tag es obligatorio.', 'The tag is required.');
     if (!values.name.trim()) errors.name = t('El nombre es obligatorio.', 'The name is required.');
     if (!values.description.trim()) errors.description = t('La descripcion es obligatoria.', 'The description is required.');
     if (!typeCondition) errors.idTypeCondition = t('Elige un tipo de condicion.', 'Choose a condition type.');
-    if (!api) errors.idApi = t('Elige una API.', 'Choose an API.');
-    if (!callback) errors.callbackFunction = t('Elige un callback.', 'Choose a callback.');
+    if (!webhook && !api) errors.idApi = t('Elige una API.', 'Choose an API.');
+    if (!webhook && !callback) errors.callbackFunction = t('Elige un callback.', 'Choose a callback.');
     const interval = Number(values.intervalSeconds);
     if (!Number.isInteger(interval) || interval < CONDITION_MIN_INTERVAL_SECONDS) {
       errors.intervalSeconds = t(
@@ -193,8 +201,11 @@ export function ConditionPage() {
       );
     }
 
-    const nextParameterErrors = validateParameters(api?.parameters ?? [], values.parameters);
-    const nextCallbackParameterErrors = validateParameters(callback?.parameters ?? [], values.parametersCallback);
+    // La condicion de webhook no tiene API ni callback: C-TRD ignora sus parametros
+    const nextParameterErrors = webhook ? {} : validateParameters(api?.parameters ?? [], values.parameters);
+    const nextCallbackParameterErrors = webhook
+      ? {}
+      : validateParameters(callback?.parameters ?? [], values.parametersCallback);
     const nextVisibilityErrors = validateVisibility(values.visibility);
 
     setClientErrors(errors);
@@ -202,8 +213,6 @@ export function ConditionPage() {
     setCallbackParameterErrors(nextCallbackParameterErrors);
     setVisibilityErrors(nextVisibilityErrors);
     if (
-      !api ||
-      !callback ||
       !typeCondition ||
       Object.keys(errors).length > 0 ||
       Object.keys(nextParameterErrors).length > 0 ||
@@ -213,27 +222,48 @@ export function ConditionPage() {
       return;
     }
 
-    const result = await mutation.run({
+    const common = {
       tag: values.tag.trim(),
       name: values.name.trim(),
       description: values.description.trim(),
       idTypeCondition: typeCondition.id,
-      idApi: api.id,
-      parameters: filledParameters(values.parameters),
-      callbackFunction: callback.id,
-      parametersCallback: filledParameters(values.parametersCallback),
       intervalSeconds: interval,
       ...visibilityBody(values.visibility),
-    });
+    };
+    let result;
+    if (webhook) {
+      result = await mutation.run({ ...common, isWebhookOnly: true });
+    } else {
+      if (!api || !callback) return;
+      result = await mutation.run({
+        ...common,
+        idApi: api.id,
+        parameters: filledParameters(values.parameters),
+        callbackFunction: callback.id,
+        parametersCallback: filledParameters(values.parametersCallback),
+      });
+    }
     if (result.ok) resetForm();
   };
 
+  const webhook = values.source === 'webhook';
   const interval = Number(values.intervalSeconds);
-  const intervalHint =
-    Number.isInteger(interval) && interval >= CONDITION_MIN_INTERVAL_SECONDS
+  const validInterval = Number.isInteger(interval) && interval >= CONDITION_MIN_INTERVAL_SECONDS;
+  const intervalText = validInterval ? formatDuration(Math.round(interval / 60)) : '';
+  const intervalHint = webhook
+    ? validInterval
       ? t(
-          `Se evalua cada ${formatDuration(Math.round(interval / 60))}. El cronjob corre cada minuto.`,
-          `Evaluated every ${formatDuration(Math.round(interval / 60))}. The cronjob runs every minute.`,
+          `El status Activo vence tras ${intervalText} si el hook no lo vuelve a enviar; entonces pasa a Inactiva.`,
+          `The Active status expires after ${intervalText} unless the hook sends it again; then it becomes Inactive.`,
+        )
+      : t(
+          `Cuanto dura el status Activo sin una nueva llamada al hook. Minimo ${CONDITION_MIN_INTERVAL_SECONDS} segundos.`,
+          `How long the Active status lasts without a new hook call. At least ${CONDITION_MIN_INTERVAL_SECONDS} seconds.`,
+        )
+    : validInterval
+      ? t(
+          `Se evalua cada ${intervalText}. El cronjob corre cada minuto.`,
+          `Evaluated every ${intervalText}. The cronjob runs every minute.`,
         )
       : t(
           `Minimo ${CONDITION_MIN_INTERVAL_SECONDS} segundos: el cronjob corre cada minuto.`,
@@ -247,8 +277,8 @@ export function ConditionPage() {
           <h1>{t('Nueva condicion', 'New condition')}</h1>
           <p className="muted small">
             {t(
-              'Una condicion consulta una API de forma periodica y un callback decide si se cumple. Se asignan a los triggers.',
-              'A condition queries an API periodically and a callback decides whether it is met. Conditions are assigned to triggers.',
+              'Una condicion consulta una API de forma periodica y un callback decide si se cumple, o recibe su status de un sistema externo por webhook. Se asignan a los triggers.',
+              'A condition queries an API periodically and a callback decides whether it is met, or it receives its status from an external system through a webhook. Conditions are assigned to triggers.',
             )}
           </p>
         </div>
@@ -259,11 +289,17 @@ export function ConditionPage() {
           <div>
             <strong>{t('Condicion creada.', 'Condition created.')}</strong> {t('Queda ', 'It stays ')}
             <em>{t('Inactiva', 'Inactive')}</em>
-            {t(' hasta que el cronjob la evalue y se cumpla.', ' until the cronjob evaluates it and it is met.')}
+            {mutation.data.idWebhook
+              ? t(
+                  ' hasta que el sistema externo envie STATUS-ACTIVE al hook de condiciones.',
+                  ' until the external system sends STATUS-ACTIVE to the conditions hook.',
+                )
+              : t(' hasta que el cronjob la evalue y se cumpla.', ' until the cronjob evaluates it and it is met.')}
             <div className="copy-row">
               <code>{mutation.data.idCondition}</code>
               <CopyButton text={mutation.data.idCondition} />
             </div>
+            {mutation.data.idWebhook && <ConditionHookInfo idWebhook={mutation.data.idWebhook} />}
           </div>
           <a className="button" href="#/triggers/nuevo">
             {t('Usarla en un trigger', 'Use it in a trigger')}
@@ -272,6 +308,41 @@ export function ConditionPage() {
       )}
 
       <form className="panel panel--padded form" onSubmit={handleSubmit} noValidate>
+        <FormField
+          label={t('Origen del status', 'Status source')}
+          as="fieldset"
+          hint={
+            webhook
+              ? t(
+                  'Un sistema externo (n8n, un script...) cambia el status con POST /hook/condition y el idWebhook que se muestra al crearla.',
+                  'An external system (n8n, a script...) changes the status with POST /hook/condition and the idWebhook shown when it is created.',
+                )
+              : t(
+                  'El cronjob consulta una API y un callback decide si se cumple.',
+                  'The cronjob queries an API and a callback decides whether it is met.',
+                )
+          }
+        >
+          <span className="segmented" role="group">
+            {(
+              [
+                { source: 'cron', label: t('API (cronjob)', 'API (cronjob)') },
+                { source: 'webhook', label: 'Webhook' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.source}
+                type="button"
+                className="button"
+                aria-pressed={values.source === item.source}
+                onClick={() => set('source', item.source)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </span>
+        </FormField>
+
         <div className="form-grid">
           <FormField
             label="Tag"
@@ -322,31 +393,33 @@ export function ConditionPage() {
           />
         </FormField>
 
-        <FormField label="API" required error={fieldError('idApi')}>
-          <select
-            value={values.api?.id ?? ''}
-            onChange={(event) => selectApi(event.target.value)}
-            disabled={apis.isLoading}
-            aria-invalid={!!fieldError('idApi')}
-          >
-            <option value="" disabled>
-              {apis.isLoading
-                ? t('Cargando…', 'Loading…')
-                : apiOptions.length === 0
-                  ? t('No hay APIs activas', 'There are no active APIs')
-                  : t('Elige una API', 'Choose an API')}
-            </option>
-            {apiOptions.map((api) => (
-              <option key={api.id} value={api.id}>
-                {api.name} · {api.nameProvider}
+        {!webhook && (
+          <FormField label="API" required error={fieldError('idApi')}>
+            <select
+              value={values.api?.id ?? ''}
+              onChange={(event) => selectApi(event.target.value)}
+              disabled={apis.isLoading}
+              aria-invalid={!!fieldError('idApi')}
+            >
+              <option value="" disabled>
+                {apis.isLoading
+                  ? t('Cargando…', 'Loading…')
+                  : apiOptions.length === 0
+                    ? t('No hay APIs activas', 'There are no active APIs')
+                    : t('Elige una API', 'Choose an API')}
               </option>
-            ))}
-          </select>
-          {values.api?.description && <span className="form-field__hint">{values.api.description}</span>}
-        </FormField>
-        {apis.error && <ErrorBanner error={apis.error} onRetry={apis.refetch} stale={!!apis.data} />}
+              {apiOptions.map((api) => (
+                <option key={api.id} value={api.id}>
+                  {api.name} · {api.nameProvider}
+                </option>
+              ))}
+            </select>
+            {values.api?.description && <span className="form-field__hint">{values.api.description}</span>}
+          </FormField>
+        )}
+        {!webhook && apis.error && <ErrorBanner error={apis.error} onRetry={apis.refetch} stale={!!apis.data} />}
 
-        {values.api && (
+        {!webhook && values.api && (
           <>
             <fieldset className="form-section" key={`${values.api.id}-${formKey}`}>
               <legend>{t('Parametros', 'Parameters')}</legend>
@@ -392,7 +465,13 @@ export function ConditionPage() {
           </>
         )}
 
-        <FormField label={t('Intervalo (segundos)', 'Interval (seconds)')} required error={fieldError('intervalSeconds')} hint={intervalHint}>
+        <FormField
+          label={
+            webhook
+              ? t('Vencimiento del status activo (segundos)', 'Active status expiry (seconds)')
+              : t('Intervalo (segundos)', 'Interval (seconds)')
+          }
+          required error={fieldError('intervalSeconds')} hint={intervalHint}>
           <input
             type="number"
             inputMode="numeric"

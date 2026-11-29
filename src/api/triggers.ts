@@ -78,3 +78,25 @@ export interface UpdateTriggerData {
 export function updateTrigger(body: UpdateTriggerBody, signal?: AbortSignal): Promise<ApiResult<UpdateTriggerData>> {
   return api.put<UpdateTriggerData>('/operation/update/trigger', body, { signal });
 }
+
+// PUT /operation/delete/trigger (super usuario): solo la version vigente, activa o inactiva (DVOPR083). Queda Eliminado
+// (STATUS-DEAD, sin borrado logico) y se cancelan las oportunidades en curso de todas sus versiones; las activas siguen
+// su ciclo de vida
+export interface DeleteTriggerData {
+  idTrigger: string;
+  canceledOpportunities: number;
+}
+
+export function deleteTrigger(idTrigger: string, signal?: AbortSignal): Promise<ApiResult<DeleteTriggerData>> {
+  return api.put<DeleteTriggerData>('/operation/delete/trigger', { idTrigger }, { signal });
+}
+
+// PUT /operation/revive/trigger: solo un trigger eliminado (DVOPR086) cuyas condiciones existan, esten aprobadas y vivas
+// (DVOPR087 / DVOPR088). Vuelve a Activo y el hook lo dispara de nuevo
+export interface ReviveTriggerData {
+  idTrigger: string;
+}
+
+export function reviveTrigger(idTrigger: string, signal?: AbortSignal): Promise<ApiResult<ReviveTriggerData>> {
+  return api.put<ReviveTriggerData>('/operation/revive/trigger', { idTrigger }, { signal });
+}
