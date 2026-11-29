@@ -117,10 +117,12 @@ export function TriggerDetail({ trigger, onEdit, actions }: TriggerDetailProps) 
             </button>
           ) : (
             <p className="muted small">
-              {t(
-                'Version inactiva o reemplazada: solo se puede editar la version activa.',
-                'Inactive or replaced version: only the active version can be edited.',
-              )}
+              {trigger.tagStatus === TriggerStatusTag.Dead
+                ? t('Trigger eliminado: revivelo para poder editarlo.', 'Deleted trigger: revive it to edit it.')
+                : t(
+                    'Version inactiva o reemplazada: solo se puede editar la version activa.',
+                    'Inactive or replaced version: only the active version can be edited.',
+                  )}
             </p>
           ))}
         {previousId && (

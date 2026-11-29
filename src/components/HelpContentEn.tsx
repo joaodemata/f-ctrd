@@ -321,6 +321,41 @@ export function HelpContentEn() {
             all of them.
           </li>
         </ul>
+        <h3>Webhook conditions</h3>
+        <p>
+          Instead of an API and a callback, the status can be sent by an <strong>external system</strong> (n8n, a
+          script, another service). When creating the condition choose the <em>Webhook</em> source and C-TRD shows its{' '}
+          <code>idWebhook</code>; the external system calls <code>POST /hook/condition</code> with{' '}
+          <code>{'{"idWebhook": "...", "tagStatus": "STATUS-ACTIVE"}'}</code> (or <code>STATUS-INACTIVE</code>) and an
+          optional <code>metadata</code>.
+        </p>
+        <ul className="help-list">
+          <li>
+            The interval is the <strong>expiry</strong> of the Active status: every call renews it (heartbeat) and if
+            the hook stops calling, the cronjob sets it to Inactive.
+          </li>
+          <li>
+            The <code>idWebhook</code> works as a key: only the condition owner and the super user can see it. A
+            condition pending approval or rejected does not accept calls.
+          </li>
+        </ul>
+        <h3>Delete and revive</h3>
+        <ul className="help-list">
+          <li>
+            An <strong>Active or Inactive</strong> condition or trigger can be deleted (it becomes <em>Deleted</em>,
+            it is not erased). Ongoing opportunities are canceled with the reason "La oportunidad fue eliminada."; Active
+            ones follow their life cycle.
+          </li>
+          <li>
+            Deleting a condition <strong>also deletes the triggers using it</strong>. The webhook does not fire a
+            deleted trigger nor accept a deleted condition, and no trigger can use it.
+          </li>
+          <li>
+            <strong>Reviving</strong> a condition makes it Inactive; its triggers are revived separately (in{' '}
+            <a href="#/triggers">Triggers</a>, <em>Deleted</em> view) and become Active only if all their conditions are
+            alive and approved. A deleted trigger cannot be edited until it is revived.
+          </li>
+        </ul>
         <ConditionExamples />
       </Section>
 
