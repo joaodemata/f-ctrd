@@ -17,7 +17,11 @@ export interface Condition extends RecordOwner, RecordVisibility {
   idTypeCondition: ObjectId;
   nameTypeCondition: string;
   tagTypeCondition: string;
+  // Condicion de webhook: su status solo cambia por POST /hook/condition con idWebhook. C-TRD solo envia el idWebhook
+  // al dueño de la condicion o al super usuario (omitzero: falta en el resto y en las condiciones del cronjob)
   isWebhookOnly: boolean;
+  idWebhook?: ObjectId;
+  // Cronjob: proxima evaluacion. Webhook: cuando vence el status activo si el hook no lo vuelve a confirmar
   nextExecutionAt: string | null;
   intervalSeconds: number | null;
   lastExecutedAt: string | null;
@@ -37,6 +41,26 @@ export const ConditionReviewStatusTag = {
   PendingForApprove: 'STATUS-PENDING-FOR-APPROVE',
   NotApproved: 'STATUS-NOT-APPROVED',
 } as const;
+
+// Estados de una condicion (GENERIC_STATUS). Eliminada (STATUS-DEAD) no se evalua, el hook no la acepta y ningun
+// trigger puede usarla; revivirla la deja Inactiva. Solo se eliminan activas o inactivas
+export const ConditionStatusTag = {
+  Active: 'STATUS-ACTIVE',
+  Inactive: 'STATUS-INACTIVE',
+  ...ConditionReviewStatusTag,
+  Dead: 'STATUS-DEAD',
+} as const;
+
+// Un trigger no puede usar una condicion rechazada o eliminada (DVOPR043 / DVOPR044), igual que IsConditionUnusable
+export function isConditionUnusable(tagStatus: string): boolean {
+  return tagStatus === ConditionStatusTag.NotApproved || tagStatus === ConditionStatusTag.Dead;
+}
+
+// Solo se eliminan condiciones y triggers activos o inactivos (DVOPR077 / DVOPR083): los pendientes y rechazados se
+// manejan con la revision
+export function isDeletableStatus(tagStatus: string): boolean {
+  return tagStatus === ConditionStatusTag.Active || tagStatus === ConditionStatusTag.Inactive;
+}
 
 // Intervalo minimo al crear una condicion (ConditionMinIntervalSeconds en common/constants.go)
 export const CONDITION_MIN_INTERVAL_SECONDS = 60;
