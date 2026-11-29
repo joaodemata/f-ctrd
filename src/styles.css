@@ -857,6 +857,7 @@ a {
   --tone: var(--status-ongoing);
 }
 [data-status='STATUS-NOT-APPROVED'],
+[data-status='STATUS-DEAD'],
 [data-status='RUN-FAILED'] {
   --tone: var(--status-canceled);
 }

@@ -325,6 +325,41 @@ export function HelpContentEs() {
             para todos.
           </li>
         </ul>
+        <h3>Condiciones de webhook</h3>
+        <p>
+          En vez de una API y un callback, el status lo puede mandar un <strong>sistema externo</strong> (n8n, un
+          script, otro servicio). Al crear la condicion se elige el origen <em>Webhook</em> y C-TRD muestra su{' '}
+          <code>idWebhook</code>; el sistema externo llama a <code>POST /hook/condition</code> con{' '}
+          <code>{'{"idWebhook": "...", "tagStatus": "STATUS-ACTIVE"}'}</code> (o <code>STATUS-INACTIVE</code>) y una{' '}
+          <code>metadata</code> opcional.
+        </p>
+        <ul className="help-list">
+          <li>
+            El intervalo es el <strong>vencimiento</strong> del status Activo: cada llamada lo renueva (heartbeat) y si
+            el hook deja de llamar, el cronjob la pasa a Inactiva.
+          </li>
+          <li>
+            El <code>idWebhook</code> funciona como clave: solo lo ven el dueño de la condicion y el super usuario. Una
+            condicion pendiente de aprobacion o rechazada no acepta llamadas.
+          </li>
+        </ul>
+        <h3>Eliminar y revivir</h3>
+        <ul className="help-list">
+          <li>
+            Una condicion o un trigger <strong>Activo o Inactivo</strong> se puede eliminar (queda{' '}
+            <em>Eliminado</em>, no se borra). Las oportunidades En Curso se cancelan con la razon "La oportunidad fue
+            eliminada."; las Activas siguen su ciclo de vida.
+          </li>
+          <li>
+            Eliminar una condicion <strong>elimina tambien los triggers que la usan</strong>. El webhook no dispara un
+            trigger eliminado ni acepta una condicion eliminada, y ningun trigger puede usarla.
+          </li>
+          <li>
+            <strong>Revivir</strong> una condicion la deja Inactiva; sus triggers se reviven aparte (en{' '}
+            <a href="#/triggers">Triggers</a>, vista <em>Eliminados</em>) y vuelven a Activo solo si todas sus
+            condiciones estan vivas y aprobadas. Un trigger eliminado no se puede editar hasta revivirlo.
+          </li>
+        </ul>
         <ConditionExamples />
       </Section>
 

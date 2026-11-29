@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { listConditions } from '../api/conditions';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import type { Condition } from '../models/condition';
+import { isConditionUnusable, type Condition } from '../models/condition';
 import { ErrorBanner } from './ErrorBanner';
 import { StatusBadge } from './StatusBadge';
 import { t } from '../i18n/language';
@@ -87,18 +87,30 @@ export function ConditionPicker({ value, onChange, disabled = false }: Condition
           </p>
         ) : (
           options.map((condition) => (
-            <label key={condition.id} className="option-list__item">
+            <label
+              key={condition.id}
+              className="option-list__item"
+              title={
+                isConditionUnusable(condition.tagStatus)
+                  ? t(
+                      'Un trigger no puede usar una condicion rechazada o eliminada',
+                      'A trigger cannot use a rejected or deleted condition',
+                    )
+                  : undefined
+              }
+            >
               <input
                 type="checkbox"
                 checked={selectedIds.has(condition.id)}
                 onChange={() => toggle(condition)}
-                disabled={disabled}
+                // Una ya elegida se puede quitar aunque ya no sea usable
+                disabled={disabled || (isConditionUnusable(condition.tagStatus) && !selectedIds.has(condition.id))}
               />
               <span>
                 <strong>{condition.name}</strong>
                 <span className="muted small">
-                  {condition.nameTypeCondition && ` · ${condition.nameTypeCondition}`} · {condition.nameProvider} ·{' '}
-                  {condition.callbackFunction}
+                  {condition.nameTypeCondition && ` · ${condition.nameTypeCondition}`} ·{' '}
+                  {condition.isWebhookOnly ? 'Webhook' : `${condition.nameProvider} · ${condition.callbackFunction}`}
                 </span>
                 {condition.description && (
                   <span className="muted small option-list__description">{condition.description}</span>
