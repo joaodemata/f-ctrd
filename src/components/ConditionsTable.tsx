@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { listConditions } from '../api/conditions';
+import { deleteCondition, listConditions, reviveCondition } from '../api/conditions';
+import { useApiMutation } from '../hooks/useApiMutation';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type { Condition } from '../models/condition';
 import { formatDateTime, formatDuration } from '../utils/format';
+import { CopyButton } from './CopyButton';
 import { ErrorBanner } from './ErrorBanner';
+import { LifecycleButtons, type LifecycleAction } from './LifecycleButtons';
 import { Pagination } from './Pagination';
 import { StatusBadge } from './StatusBadge';
 import { t } from '../i18n/language';
@@ -26,7 +29,17 @@ export function CallbackParametersList({ parameters }: { parameters: Condition['
   );
 }
 
-// Listado paginado de condiciones registradas. `refreshKey` cambia cuando se crea una condicion nueva
+// Frecuencia: cada cuanto la evalua el cronjob, o cuanto dura el status activo de una condicion de webhook
+function conditionInterval(condition: Condition): string {
+  const duration = condition.intervalSeconds ? formatDuration(Math.round(condition.intervalSeconds / 60)) : null;
+  if (condition.isWebhookOnly) {
+    return duration ? t(`Webhook · vence tras ${duration}`, `Webhook · expires after ${duration}`) : 'Webhook';
+  }
+  return duration ?? '—';
+}
+
+// Listado paginado de condiciones registradas (solo super usuario: ve todos los estados, tambien las eliminadas, y
+// puede eliminarlas o revivirlas). `refreshKey` cambia cuando se crea una condicion nueva
 export function ConditionsTable({ refreshKey }: { refreshKey: number }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -37,6 +50,43 @@ export function ConditionsTable({ refreshKey }: { refreshKey: number }) {
     (signal) => listConditions({ limit, page, search: debouncedSearch }, signal),
     [limit, page, debouncedSearch, refreshKey],
   );
+
+  const removal = useApiMutation(deleteCondition);
+  const revival = useApiMutation(reviveCondition);
+  const [processing, setProcessing] = useState<{ id: string; action: LifecycleAction } | null>(null);
+  const [lastAction, setLastAction] = useState<string | null>(null);
+
+  const handleLifecycle = async (condition: Condition, action: LifecycleAction) => {
+    removal.reset();
+    revival.reset();
+    setLastAction(null);
+    setProcessing({ id: condition.id, action });
+    if (action === 'delete') {
+      const result = await removal.run(condition.id);
+      setProcessing(null);
+      if (!result.ok) return;
+      const { deadTriggers, canceledOpportunities } = result.data;
+      setLastAction(
+        t(
+          `Condicion "${condition.name}" eliminada: se eliminaron ${deadTriggers} triggers que la usaban y se cancelaron ${canceledOpportunities} oportunidades en curso.`,
+          `Condition "${condition.name}" deleted: ${deadTriggers} triggers using it were deleted and ${canceledOpportunities} ongoing opportunities were canceled.`,
+        ),
+      );
+    } else {
+      const result = await revival.run(condition.id);
+      setProcessing(null);
+      if (!result.ok) return;
+      setLastAction(
+        t(
+          `Condicion "${condition.name}" revivida: queda Inactiva. Sus triggers se reviven aparte, desde Triggers > Eliminados.`,
+          `Condition "${condition.name}" revived: it is Inactive. Its triggers are revived separately, from Triggers > Deleted.`,
+        ),
+      );
+    }
+    list.refetch();
+  };
+
+  const lifecycleError = removal.error ?? revival.error;
 
   return (
     <section className="stack" aria-labelledby="conditions-title">
@@ -56,6 +106,12 @@ export function ConditionsTable({ refreshKey }: { refreshKey: number }) {
       </div>
 
       {list.error && <ErrorBanner error={list.error} onRetry={list.refetch} stale={!!list.data} />}
+      {lifecycleError && <ErrorBanner error={lifecycleError} />}
+      {lastAction && (
+        <div className="success-banner" role="status">
+          <span>{lastAction}</span>
+        </div>
+      )}
 
       <div className="panel" aria-busy={list.isLoading || list.isRefreshing}>
         {list.isLoading ? (
@@ -81,6 +137,7 @@ export function ConditionsTable({ refreshKey }: { refreshKey: number }) {
                       <th scope="col">{t('Cada', 'Every')}</th>
                       <th scope="col">{t('Estado', 'Status')}</th>
                       <th scope="col">{t('Ultima evaluacion', 'Last evaluation')}</th>
+                      <th scope="col">{t('Acciones', 'Actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -92,22 +149,45 @@ export function ConditionsTable({ refreshKey }: { refreshKey: number }) {
                           {condition.description && <div className="muted small">{condition.description}</div>}
                         </td>
                         <td data-label={t('Tipo', 'Type')}>{condition.nameTypeCondition || '—'}</td>
-                        <td data-label={t('Proveedor', 'Provider')}>{condition.nameProvider}</td>
+                        <td data-label={t('Proveedor', 'Provider')}>{condition.nameProvider || '—'}</td>
                         <td data-label="Callback">
-                          <code className="small">{condition.callbackFunction}</code>
-                          <CallbackParametersList parameters={condition.parametersCallback} />
+                          {condition.isWebhookOnly ? (
+                            condition.idWebhook ? (
+                              <span className="copy-row" title={t('ID del webhook', 'Webhook ID')}>
+                                <code className="small">{condition.idWebhook}</code>
+                                <CopyButton text={condition.idWebhook} />
+                              </span>
+                            ) : (
+                              '—'
+                            )
+                          ) : (
+                            <>
+                              <code className="small">{condition.callbackFunction}</code>
+                              <CallbackParametersList parameters={condition.parametersCallback} />
+                            </>
+                          )}
                         </td>
-                        <td data-label={t('Cada', 'Every')}>
-                          {condition.isWebhookOnly
-                            ? 'Webhook'
-                            : condition.intervalSeconds
-                              ? formatDuration(Math.round(condition.intervalSeconds / 60))
-                              : '—'}
-                        </td>
+                        <td data-label={t('Cada', 'Every')}>{conditionInterval(condition)}</td>
                         <td data-label={t('Estado', 'Status')}>
                           <StatusBadge tag={condition.tagStatus} label={condition.status || condition.tagStatus} />
                         </td>
                         <td data-label={t('Ultima evaluacion', 'Last evaluation')}>{formatDateTime(condition.lastExecutedAt)}</td>
+                        <td data-label={t('Acciones', 'Actions')}>
+                          <LifecycleButtons
+                            tagStatus={condition.tagStatus}
+                            pendingAction={processing?.id === condition.id ? processing.action : null}
+                            disabled={processing !== null}
+                            onAction={(action) => handleLifecycle(condition, action)}
+                            deleteWarning={t(
+                              'Tambien se eliminan los triggers que la usan y se cancelan sus oportunidades en curso.',
+                              'The triggers using it are deleted too and their ongoing opportunities are canceled.',
+                            )}
+                            reviveHint={t(
+                              'Vuelve a Inactiva; sus triggers se reviven aparte',
+                              'Becomes Inactive; its triggers are revived separately',
+                            )}
+                          />
+                        </td>
                       </tr>
                     ))}
                   </tbody>

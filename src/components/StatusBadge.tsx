@@ -9,6 +9,7 @@ const GENERIC_STATUS_LABELS: Readonly<Record<string, Localized>> = {
   'STATUS-DELETED': { es: 'Eliminado', en: 'Deleted' },
   'STATUS-PENDING-FOR-APPROVE': { es: 'Pendiente de aprobacion', en: 'Pending approval' },
   'STATUS-NOT-APPROVED': { es: 'No aprobado', en: 'Not approved' },
+  'STATUS-DEAD': { es: 'Eliminado', en: 'Deleted' },
 };
 
 function knownStatus(tag: string): Localized | undefined {
