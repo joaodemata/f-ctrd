@@ -35,8 +35,10 @@ export interface Trigger extends RecordOwner, RecordVisibility {
   // Version anterior y raiz de la cadena de versiones; null en un trigger que nunca se actualizo
   idReference: ObjectId | null;
   idReferenceRoot: ObjectId | null;
-  // Codigo que dispara el trigger en el sistema externo (Pine de TradingView); C-TRD ya reemplazo {{ID_WEBHOOK}}
-  pineCode: string | null;
+  // Codigo que dispara el trigger en el sistema externo (Pine de TradingView); C-TRD ya reemplazo {{ID_WEBHOOK}}.
+  // Lleva el id del webhook: /list/triggers solo lo envia al dueño del trigger o al super usuario; al resto el campo
+  // no llega (sin sesion nunca)
+  pineCode?: string | null;
   lastUpdatedAt: string;
   createdDate: string;
 }
