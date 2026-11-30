@@ -25,6 +25,8 @@ export interface ListTriggersData {
   page: number;
 }
 
+// Sesion opcional (client.ts manda el token si hay sesion; uno invalido es 401, no anonimo). Solo cambia pineCode,
+// que llega al dueño del trigger o al super usuario
 export function listTriggers(params: ListTriggersParams, signal?: AbortSignal): Promise<ApiResult<ListTriggersData>> {
   return api.get<ListTriggersData>('/list/triggers', { query: { ...params }, signal });
 }
