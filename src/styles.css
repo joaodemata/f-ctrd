@@ -6,6 +6,9 @@
   --text: #1b1f24;
   --muted: #5f6b7a;
   --accent: #1f6feb;
+  /* Series de graficos (validadas para daltonismo, ver BacktestEquityChart) */
+  --series-1: #257de0;
+  --series-2: #f47230;
   --accent-text: #ffffff;
   --danger-bg: #fdecec;
   --danger-border: #f1aeb5;
@@ -44,6 +47,8 @@
     --text: #e6edf3;
     --muted: #8b96a3;
     --accent: #4493f8;
+    --series-1: #338ced;
+    --series-2: #e76624;
     --accent-text: #0f1216;
     --danger-bg: #2b1316;
     --danger-border: #6e2a31;
@@ -853,20 +858,24 @@ a {
 /* Revision de lo que crean los agentes, cola de tesis y corridas */
 [data-status='STATUS-PENDING-FOR-APPROVE'],
 [data-status='THESIS-PENDING'],
-[data-status='RUN-NEEDS-INPUT'] {
+[data-status='RUN-NEEDS-INPUT'],
+[data-status='BACKTEST-QUEUED'] {
   --tone: var(--status-ongoing);
 }
 [data-status='STATUS-NOT-APPROVED'],
 [data-status='STATUS-DEAD'],
-[data-status='RUN-FAILED'] {
+[data-status='RUN-FAILED'],
+[data-status='BACKTEST-FAILED'] {
   --tone: var(--status-canceled);
 }
 [data-status='THESIS-PROCESSING'],
-[data-status='RUN-RUNNING'] {
+[data-status='RUN-RUNNING'],
+[data-status='BACKTEST-RUNNING'] {
   --tone: var(--status-finished);
 }
 [data-status='THESIS-PROCESSED'],
-[data-status='RUN-SUCCESS'] {
+[data-status='RUN-SUCCESS'],
+[data-status='BACKTEST-SUCCESS'] {
   --tone: var(--status-active);
 }
 
@@ -898,7 +907,8 @@ a {
 .status-badge[data-status='OPPORTUNITY-ONGOING']::before,
 .status-badge[data-status='STATUS-ACTIVE']::before,
 .status-badge[data-status='THESIS-PROCESSING']::before,
-.status-badge[data-status='RUN-RUNNING']::before {
+.status-badge[data-status='RUN-RUNNING']::before,
+.status-badge[data-status='BACKTEST-RUNNING']::before {
   animation: pulse 1.8s ease-out infinite;
 }
 
@@ -3057,4 +3067,251 @@ a {
     color: inherit;
     text-decoration: none;
   }
+}
+
+/* Backtesting */
+
+.check-field {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.check-field input {
+  margin-top: 3px;
+}
+
+.check-field .form-field__hint {
+  display: block;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gap-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+[data-variant='TRIGGER_ONLY'] {
+  --series: var(--series-1);
+}
+
+[data-variant='WITH_CONDITIONS'] {
+  --series: var(--series-2);
+}
+
+.segmented button[data-variant] {
+  --tone: var(--series);
+}
+
+.equity-chart {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.equity-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.equity-chart__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.equity-chart__swatch {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--series, var(--muted));
+}
+
+.equity-chart__plot {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.equity-chart__plot svg {
+  display: block;
+}
+
+.equity-chart__grid {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.equity-chart__zero {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.equity-chart__tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.equity-chart__line {
+  fill: none;
+  stroke: var(--series);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.equity-chart__end {
+  fill: var(--series);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.equity-chart__label {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.equity-chart__crosshair {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.equity-chart__hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.equity-chart__tooltip {
+  position: absolute;
+  top: 8px;
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+  font-size: 0.8rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.metrics-table th[scope='row'] {
+  font-weight: 500;
+  text-align: left;
+  /* .table th no corta lineas: las etiquetas largas deben poder partirse en telefono */
+  white-space: normal;
+  background: none;
+  color: var(--text);
+}
+
+.metrics-table td {
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .metrics-table th,
+  .metrics-table td {
+    padding: 8px 6px;
+  }
+
+  .metrics-table thead th,
+  .metrics-table .equity-chart__key {
+    white-space: normal;
+  }
+}
+
+.metrics-table tr[data-group='start'] > * {
+  border-top: 2px solid var(--border);
+}
+
+.coverage {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+@media (min-width: 641px) {
+  .coverage {
+    min-width: 200px;
+  }
+}
+
+.coverage__bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.coverage__bar span {
+  flex-basis: 0;
+}
+
+[data-source='evaluation'] {
+  --source: var(--status-active);
+}
+
+[data-source='current'] {
+  --source: var(--status-finished);
+}
+
+[data-source='unknown'] {
+  --source: var(--status-expired);
+}
+
+.coverage__bar span,
+.coverage__swatch {
+  background: var(--source);
+}
+
+.coverage__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+}
+
+.coverage__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.coverage__swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.exit-tag {
+  font-weight: 600;
+}
+
+.exit-tag[data-exit='TP'] {
+  color: var(--status-active);
+}
+
+.exit-tag[data-exit='SL'] {
+  color: var(--status-canceled);
+}
+
+.exit-tag[data-closed='false'] {
+  color: var(--muted);
+  font-weight: 500;
 }
