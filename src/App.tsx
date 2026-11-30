@@ -4,6 +4,9 @@ import { Disclaimer } from './components/Disclaimer';
 import { AgentReviewPage } from './components/AgentReviewPage';
 import { AgentRunsPage } from './components/AgentRunsPage';
 import { AgentThesesPage } from './components/AgentThesesPage';
+import { BacktestDatasetsPage } from './components/BacktestDatasetsPage';
+import { BacktestRunPage } from './components/BacktestRunPage';
+import { BacktestRunsPage } from './components/BacktestRunsPage';
 import { ConditionPage } from './components/ConditionPage';
 import { Dashboard } from './components/Dashboard';
 import { GoogleTrendsPage } from './components/GoogleTrendsPage';
@@ -76,6 +79,35 @@ const ROUTES: readonly Route[] = [
     description: { es: 'Subir el CSV de Google Trends de un asset', en: 'Upload the Google Trends CSV of an asset' },
     group: 'admin',
     component: GoogleTrendsPage,
+    superUser: true,
+  },
+  {
+    path: '/backtesting',
+    label: { es: 'Backtesting', en: 'Backtesting' },
+    description: {
+      es: 'Simular triggers sobre datos de TradingView y comparar resultados',
+      en: 'Simulate triggers on TradingView data and compare results',
+    },
+    group: 'admin',
+    component: BacktestRunsPage,
+    superUser: true,
+  },
+  {
+    path: '/backtesting/datasets',
+    label: { es: 'Datasets de backtest', en: 'Backtest datasets' },
+    description: {
+      es: 'Subir el CSV exportado de TradingView de un asset y temporalidad',
+      en: 'Upload the CSV exported from TradingView for an asset and timeframe',
+    },
+    group: 'admin',
+    component: BacktestDatasetsPage,
+    superUser: true,
+  },
+  {
+    path: '/backtesting/corrida',
+    label: { es: 'Corrida de backtest', en: 'Backtest run' },
+    component: BacktestRunPage,
+    navPath: '/backtesting',
     superUser: true,
   },
   {

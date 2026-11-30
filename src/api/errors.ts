@@ -120,7 +120,10 @@ export function apiErrorFromResponse(httpStatus: number, body: ApiResponse<unkno
     });
   }
 
-  return new ApiError({ kind: 'api', message: body.message, tracking: body.tracking, httpStatus });
+  // Algunos errores traen la lista de problemas en data (ej: DVOPR074, un problema por trigger del backtest)
+  const details =
+    Array.isArray(body.data) && body.data.every((item) => typeof item === 'string') ? (body.data as string[]) : undefined;
+  return new ApiError({ kind: 'api', message: body.message, tracking: body.tracking, httpStatus, details });
 }
 
 // Convierte una respuesta de error de una API externa. biquote responde { error } y en 429 el header Retry-After
