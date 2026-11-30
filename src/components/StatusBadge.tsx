@@ -1,5 +1,6 @@
 import { t, type Localized } from '../i18n/language';
 import { AGENT_RUN_STATUSES, AGENT_THESIS_STATUSES } from '../models/agent';
+import { BACKTEST_RUN_STATUSES } from '../models/backtest';
 import { OPPORTUNITY_STATUSES } from '../models/opportunity';
 
 // Estados genericos de condiciones y triggers (GENERIC_STATUS en common/constants.go)
@@ -17,6 +18,7 @@ function knownStatus(tag: string): Localized | undefined {
     OPPORTUNITY_STATUSES.find((item) => item.tag === tag)?.label ??
     AGENT_THESIS_STATUSES.find((item) => item.tag === tag)?.label ??
     AGENT_RUN_STATUSES.find((item) => item.tag === tag)?.label ??
+    BACKTEST_RUN_STATUSES.find((item) => item.tag === tag)?.label ??
     GENERIC_STATUS_LABELS[tag]
   );
 }
