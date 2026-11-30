@@ -11,6 +11,8 @@ const format = memoByLanguage((locale) => ({
   percent: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }),
   // Montos en dolares del portfolio: siempre dos decimales
   money: new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  // Multiplos de R del backtest: hasta dos decimales
+  r: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
   signedPercent: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
 }));
 
@@ -93,4 +95,28 @@ export function formatDuration(totalMinutes: number): string {
 // El search del backend se usa como regex de Mongo; se escapa para que el texto sea literal
 export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Multiplo de R con signo (ej: "+1.25R", "-1R"); el backtest mide los resultados en riesgos
+export function formatR(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '—';
+  const text = format().r.format(Math.abs(value));
+  return `${value > 0 ? '+' : value < 0 ? '-' : ''}${text}R`;
+}
+
+// Porcentaje que C-TRD ya manda en % (1.5 = 1.5%), con signo
+export function formatSignedPercentUnits(value: number | null | undefined): string {
+  return value === null || value === undefined ? '—' : formatSignedPercent(value / 100);
+}
+
+// Fraccion de 0 a 1 como porcentaje sin signo (ej: tasa de acierto 0.55 -> "55%")
+export function formatPercent(value: number | null | undefined): string {
+  return value === null || value === undefined ? '—' : format().percent.format(value);
+}
+
+// Tamano de archivo legible (ej: "1.2 MB", "830 KB")
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1 << 20) return `${(bytes / (1 << 20)).toFixed(1)} MB`;
+  if (bytes >= 1 << 10) return `${Math.round(bytes / (1 << 10))} KB`;
+  return `${bytes} B`;
 }
