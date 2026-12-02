@@ -11,18 +11,21 @@ import { ErrorBanner } from './ErrorBanner';
 import { FormDialog } from './FormDialog';
 import { FormField } from './FormField';
 import { Pagination } from './Pagination';
+import {
+  EMAIL_MAX,
+  EMAIL_PATTERN,
+  EditProfileForm,
+  EditUserForm,
+  NAME_MAX,
+  USERNAME_MAX,
+  USERNAME_MIN,
+  USERNAME_PATTERN,
+} from './UserEditForms';
 import { t } from '../i18n/language';
 
-// Limites de CreateUserFormat / UpdatePasswordFormat / ResetUserPasswordFormat en C-TRD
-const USERNAME_MIN = 3;
-const USERNAME_MAX = 32;
+// Limites de UpdatePasswordFormat / ResetUserPasswordFormat en C-TRD (los del perfil estan en UserEditForms)
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
-const NAME_MAX = 100;
-const EMAIL_MAX = 254;
-const USERNAME_PATTERN = /^[a-z0-9]+$/;
-// Validacion basica; C-TRD aplica la regla email completa
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const DEFAULT_USERS_LIMIT = 10;
 const ALL_PRIVILEGES = Object.values(USER_PRIVILEGE);
@@ -44,13 +47,15 @@ function validateNewPassword(password: string, confirm: string): { password?: st
   return {};
 }
 
-// #/perfil: datos del super usuario, cambio de su contraseña, alta de usuarios y listado de usuarios
-// (GET /list/users) con la contraseña nueva de cada uno en un dialog.
+// #/perfil: cualquier usuario con sesion ve sus datos y los actualiza (PUT /auth/update/me). El super usuario ademas
+// cambia su contraseña, crea usuarios y en el listado (GET /list/users) edita cada uno y le asigna contraseña.
 // No hay registro publico ni recuperacion por email: el super usuario es el unico que crea usuarios y cambia claves
 export function ProfilePage() {
   const auth = useAuth();
-  // Cambia al crear un usuario para refrescar el listado
+  // Cambia al crear un usuario o al guardar el propio perfil para refrescar el listado
   const [usersVersion, setUsersVersion] = useState(0);
+  // Cambia cuando el super usuario se edita a si mismo en el listado: "Mis datos" vuelve a leer sus valores
+  const [profileVersion, setProfileVersion] = useState(0);
   const user = auth.user;
   if (!user) return null;
 
@@ -77,6 +82,8 @@ export function ProfilePage() {
           <dd>{privilegeLabel(user.tagPrivilege, user.namePrivilege)}</dd>
           <dt>Email</dt>
           <dd>{user.email || '—'}</dd>
+          <dt>Telegram</dt>
+          <dd>{user.config?.telegramChatId ?? '—'}</dd>
           <dt>{t('Ultimo ingreso', 'Last login')}</dt>
           <dd>{formatDateTime(user.lastLoginAt) || '—'}</dd>
           <dt>Id</dt>
@@ -86,9 +93,21 @@ export function ProfilePage() {
         </dl>
       </section>
 
-      <ChangePasswordForm />
-      <CreateUserForm onCreated={() => setUsersVersion((version) => version + 1)} />
-      <UsersList version={usersVersion} />
+      <EditProfileForm
+        key={profileVersion}
+        user={user}
+        onSaved={() => setUsersVersion((version) => version + 1)}
+      />
+      {auth.isSuperUser && (
+        <>
+          <ChangePasswordForm />
+          <CreateUserForm onCreated={() => setUsersVersion((version) => version + 1)} />
+          <UsersList
+            version={usersVersion}
+            onSelfSaved={() => setProfileVersion((version) => version + 1)}
+          />
+        </>
+      )}
     </main>
   );
 }
@@ -378,7 +397,7 @@ function CreateUserForm({ onCreated }: { onCreated: () => void }) {
 }
 
 // GET /list/users: todos los usuarios (tambien el super usuario y el agente), los mas recientes primero
-function UsersList({ version }: { version: number }) {
+function UsersList({ version, onSelfSaved }: { version: number; onSelfSaved: () => void }) {
   const auth = useAuth();
   const [tagPrivilege, setTagPrivilege] = useState('');
   const [search, setSearch] = useState('');
@@ -386,6 +405,7 @@ function UsersList({ version }: { version: number }) {
   const [limit, setLimit] = useState(DEFAULT_USERS_LIMIT);
   const debouncedSearch = useDebouncedValue(search.trim());
   const [resetUser, setResetUser] = useState<User | null>(null);
+  const [editUser, setEditUser] = useState<User | null>(null);
 
   const list = useApiQuery(
     (signal) => listUsers({ limit, page, search: debouncedSearch, tagPrivilege }, signal),
@@ -477,6 +497,9 @@ function UsersList({ version }: { version: number }) {
                           </td>
                           <td data-label={t('Creado', 'Created')}>{formatDateTime(item.createdDate)}</td>
                           <td className="cell--actions">
+                            <button type="button" className="button button--small" onClick={() => setEditUser(item)}>
+                              {t('Editar', 'Edit')}
+                            </button>
                             {/* La propia contraseña pide la actual: se usa "Cambiar mi contraseña" */}
                             {isSelf ? (
                               <button type="button" className="button button--small" onClick={scrollToOwnPassword}>
@@ -515,6 +538,24 @@ function UsersList({ version }: { version: number }) {
         onClose={() => setResetUser(null)}
       >
         {resetUser && <ResetPasswordForm key={resetUser.id} user={resetUser} onClose={() => setResetUser(null)} />}
+      </FormDialog>
+
+      <FormDialog
+        open={editUser !== null}
+        title={editUser ? t(`Editar ${editUser.username}`, `Edit ${editUser.username}`) : ''}
+        onClose={() => setEditUser(null)}
+      >
+        {editUser && (
+          <EditUserForm
+            key={editUser.id}
+            user={editUser}
+            onClose={() => setEditUser(null)}
+            onSaved={(saved) => {
+              list.refetch();
+              if (saved.id === auth.user?.id) onSelfSaved();
+            }}
+          />
+        )}
       </FormDialog>
     </section>
   );

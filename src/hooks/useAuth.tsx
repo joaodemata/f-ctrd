@@ -3,8 +3,10 @@ import {
   getMe,
   login as loginRequest,
   logout as logoutRequest,
+  updateMe,
   updatePassword,
   type LoginBody,
+  type UpdateMyUserBody,
   type UpdatePasswordBody,
 } from '../api/auth';
 import type { ApiError } from '../api/errors';
@@ -25,6 +27,10 @@ export interface AuthState {
   logout: () => Promise<void>;
   // Cambia la contraseña del usuario de la sesion y guarda el token nuevo que entrega C-TRD
   changePassword: (body: UpdatePasswordBody, signal?: AbortSignal) => Promise<ApiResult<null>>;
+  // PUT /auth/update/me: actualiza el perfil del usuario de la sesion y guarda el usuario que retorna C-TRD
+  updateProfile: (body: UpdateMyUserBody, signal?: AbortSignal) => Promise<ApiResult<User>>;
+  // Reemplaza el usuario de la sesion por uno actualizado en otra ruta (el super usuario editandose en el listado)
+  applyUser: (updated: User) => void;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -91,9 +97,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true, data: null, meta: result.meta };
   }, []);
 
+  const updateProfile = useCallback(async (body: UpdateMyUserBody, signal?: AbortSignal): Promise<ApiResult<User>> => {
+    const result = await updateMe(body, signal);
+    if (result.ok) setUser(result.data);
+    return result;
+  }, []);
+
+  const applyUser = useCallback((updated: User) => {
+    setUser((current) => (current && current.id === updated.id ? updated : current));
+  }, []);
+
   const value = useMemo<AuthState>(
-    () => ({ status, user, isSuperUser: isSuperUser(user), error, login, logout, changePassword }),
-    [status, user, error, login, logout, changePassword],
+    () => ({
+      status,
+      user,
+      isSuperUser: isSuperUser(user),
+      error,
+      login,
+      logout,
+      changePassword,
+      updateProfile,
+      applyUser,
+    }),
+    [status, user, error, login, logout, changePassword, updateProfile, applyUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

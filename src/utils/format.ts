@@ -14,6 +14,7 @@ const format = memoByLanguage((locale) => ({
   // Multiplos de R del backtest: hasta dos decimales
   r: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }),
   signedPercent: new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
+  relative: new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }),
 }));
 
 // time.Time cero de Go, se trata como "sin fecha"
@@ -28,6 +29,20 @@ export function parseApiDate(value: string | null | undefined): Date | null {
 export function formatDateTime(value: string | null | undefined): string {
   const date = parseApiDate(value);
   return date ? format().dateTime.format(date) : '—';
+}
+
+// Tiempo transcurrido corto ("hace 5 minutos"); pasada una semana muestra la fecha completa
+export function formatRelativeTime(value: string | null | undefined, now: Date = new Date()): string {
+  const date = parseApiDate(value);
+  if (!date) return '—';
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000);
+  const abs = Math.abs(seconds);
+  const relative = format().relative;
+  if (abs < 60) return relative.format(0, 'second');
+  if (abs < 3600) return relative.format(Math.round(seconds / 60), 'minute');
+  if (abs < 86400) return relative.format(Math.round(seconds / 3600), 'hour');
+  if (abs < 7 * 86400) return relative.format(Math.round(seconds / 86400), 'day');
+  return format().dateTime.format(date);
 }
 
 export function formatDate(value: string | null | undefined): string {
