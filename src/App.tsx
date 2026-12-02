@@ -15,6 +15,7 @@ import { LanguageSwitch } from './components/LanguageSwitch';
 import { LoginPage } from './components/LoginPage';
 import { MarketBackdrop } from './components/MarketBackdrop';
 import { NavBar, type NavItem } from './components/NavBar';
+import { NotificationsPage } from './components/NotificationsPage';
 import { ProfilePage } from './components/ProfilePage';
 import { PortfolioPage } from './components/PortfolioPage';
 import { RestrictedPage } from './components/RestrictedPage';
@@ -33,6 +34,8 @@ interface Route extends NavItem {
   navPath?: string;
   // Solo el super usuario la ve en la barra y puede abrirla (C-TRD exige su sesion en las escrituras)
   superUser?: boolean;
+  // Necesita cualquier sesion (perfil)
+  sessionUser?: boolean;
   // Necesita sesion de un usuario con portfolio (super usuario o generico); sale en la barra solo con esa sesion
   portfolioUser?: boolean;
   // Rutas que no salen en la barra (login)
@@ -139,8 +142,19 @@ const ROUTES: readonly Route[] = [
   },
   { path: '/ayuda', label: { es: 'Ayuda', en: 'Help' }, component: HelpPage },
   { path: '/login', label: { es: 'Iniciar sesion', en: 'Log in' }, component: LoginPage, hidden: true },
+  {
+    path: '/notificaciones',
+    label: { es: 'Notificaciones', en: 'Notifications' },
+    description: {
+      es: 'Todas las notificaciones: destinatario, canal y entrega',
+      en: 'Every notification: recipient, channel and delivery',
+    },
+    group: 'admin',
+    component: NotificationsPage,
+    superUser: true,
+  },
   // Se abre desde el nombre del usuario en SessionMenu
-  { path: '/perfil', label: { es: 'Perfil', en: 'Profile' }, component: ProfilePage, hidden: true, superUser: true },
+  { path: '/perfil', label: { es: 'Perfil', en: 'Profile' }, component: ProfilePage, hidden: true, sessionUser: true },
 ];
 
 export function App() {
@@ -151,7 +165,8 @@ export function App() {
   // Una ruta desconocida muestra las oportunidades
   const route = ROUTES.find((item) => item.path === path) ?? ROUTES[0]!;
   const hasPortfolio = canUsePortfolio(auth.user);
-  const canOpen = (item: Route) => (!item.superUser || auth.isSuperUser) && (!item.portfolioUser || hasPortfolio);
+  const canOpen = (item: Route) =>
+    (!item.superUser || auth.isSuperUser) && (!item.portfolioUser || hasPortfolio) && (!item.sessionUser || !!auth.user);
   const allowed = canOpen(route);
   const navItems = ROUTES.filter((item) => item.navPath === undefined && !item.hidden && canOpen(item));
 
@@ -171,7 +186,10 @@ export function App() {
       {allowed ? (
         <route.component key={`${route.path}:${allowed}`} />
       ) : (
-        <RestrictedPage key={`${route.path}:${allowed}`} requirement={route.superUser ? 'superUser' : 'portfolioUser'} />
+        <RestrictedPage
+          key={`${route.path}:${allowed}`}
+          requirement={route.superUser ? 'superUser' : route.portfolioUser ? 'portfolioUser' : 'sessionUser'}
+        />
       )}
       <Disclaimer />
     </>

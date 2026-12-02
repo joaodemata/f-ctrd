@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { LoginBody } from '../api/auth';
 import { useApiMutation } from '../hooks/useApiMutation';
 import { useAuth } from '../hooks/useAuth';
@@ -28,8 +28,13 @@ export function LoginPage() {
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   const mutation = useApiMutation((body: LoginBody, signal: AbortSignal) => auth.login(body, signal));
 
+  // Navega una sola vez: el cambio de hash vuelve a renderizar esta pagina antes de desmontarla, ya sin ?next=, y sin
+  // la marca el efecto llevaba a la raiz
+  const redirectedRef = useRef(false);
   useEffect(() => {
-    if (mutation.data) window.location.hash = `#${next}`;
+    if (!mutation.data || redirectedRef.current) return;
+    redirectedRef.current = true;
+    window.location.hash = `#${next}`;
   }, [mutation.data, next]);
 
   const fieldError = (field: keyof FieldErrors) => clientErrors[field] ?? mutation.error?.fieldErrors[field];

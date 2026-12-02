@@ -4,8 +4,8 @@ import { t } from '../i18n/language';
 
 interface RestrictedPageProps {
   // superUser: rutas del super usuario (triggers, condiciones, Google Trends...). portfolioUser: rutas que necesitan
-  // sesion de un usuario con portfolio (super usuario o generico, no el agente)
-  requirement?: 'superUser' | 'portfolioUser';
+  // sesion de un usuario con portfolio (super usuario o generico, no el agente). sessionUser: cualquier sesion (perfil)
+  requirement?: 'superUser' | 'portfolioUser' | 'sessionUser';
 }
 
 // Se muestra en lugar de las rutas que la sesion actual no puede abrir
@@ -40,6 +40,8 @@ export function RestrictedPage({ requirement = 'superUser' }: RestrictedPageProp
                   ' has no access to this section: it is for the super user only.',
                 )}
           </p>
+        ) : requirement === 'sessionUser' ? (
+          <p>{t('Inicia sesion para ver y editar tu perfil.', 'Log in to see and edit your profile.')}</p>
         ) : (
           <p>
             {forPortfolio
