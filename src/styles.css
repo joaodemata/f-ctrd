@@ -455,6 +455,181 @@ p {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 
+/* Campana de notificaciones (NotificationBell.tsx) */
+
+.bell {
+  position: relative;
+  display: inline-flex;
+}
+
+.bell__button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  background: var(--surface);
+  cursor: pointer;
+  transition: color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.bell__button:hover,
+.bell__button[aria-expanded='true'],
+.bell__button[data-unseen='true'] {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--brand-leaf) 55%, var(--border));
+}
+
+.bell__button[data-unseen='true'] svg {
+  transform-origin: 50% 15%;
+  animation: bell-ring 1.2s var(--ease) 1;
+}
+
+@keyframes bell-ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-12deg);
+  }
+  45% {
+    transform: rotate(8deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+}
+
+.bell__count {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid var(--surface);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  color: #fff;
+  background: var(--status-canceled);
+}
+
+.bell__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(480px, calc(100vh - 90px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  overflow-y: auto;
+  white-space: normal;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.bell__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.bell__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bell__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 8px 20px;
+  border-radius: 8px;
+}
+
+.bell__item[data-new='true'] {
+  background: color-mix(in srgb, var(--brand-leaf) 9%, transparent);
+}
+
+.bell__dot {
+  position: absolute;
+  top: 14px;
+  left: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-leaf);
+}
+
+.bell__message {
+  margin: 0;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.bell__empty {
+  margin: 0;
+  padding: 16px 4px;
+  text-align: center;
+}
+
+.bell__empty p {
+  margin: 0;
+}
+
+.bell__more {
+  align-self: center;
+}
+
+/* Listado de notificaciones (NotificationsPage.tsx) */
+
+.notification-message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Varias acciones en la misma celda (Editar, Cambiar contraseña) */
+.cell--actions .button + .button {
+  margin-left: 6px;
+}
+
 /* Navbar */
 
 .navbar {
@@ -858,6 +1033,7 @@ a {
 /* Revision de lo que crean los agentes, cola de tesis y corridas */
 [data-status='STATUS-PENDING-FOR-APPROVE'],
 [data-status='THESIS-PENDING'],
+[data-status='NOTIFICATION-PENDING'],
 [data-status='RUN-NEEDS-INPUT'],
 [data-status='BACKTEST-QUEUED'] {
   --tone: var(--status-ongoing);
@@ -865,7 +1041,8 @@ a {
 [data-status='STATUS-NOT-APPROVED'],
 [data-status='STATUS-DEAD'],
 [data-status='RUN-FAILED'],
-[data-status='BACKTEST-FAILED'] {
+[data-status='BACKTEST-FAILED'],
+[data-status='NOTIFICATION-FAILED'] {
   --tone: var(--status-canceled);
 }
 [data-status='THESIS-PROCESSING'],
@@ -875,7 +1052,8 @@ a {
 }
 [data-status='THESIS-PROCESSED'],
 [data-status='RUN-SUCCESS'],
-[data-status='BACKTEST-SUCCESS'] {
+[data-status='BACKTEST-SUCCESS'],
+[data-status='NOTIFICATION-SENT'] {
   --tone: var(--status-active);
 }
 
