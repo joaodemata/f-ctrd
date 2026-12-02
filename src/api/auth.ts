@@ -71,6 +71,37 @@ export interface ResetUserPasswordBody {
   newPassword: string; // 8 a 128
 }
 
+// Body de PUT /auth/update/me (UpdateMyUserFormat): cualquier usuario con sesion. Reemplaza los datos guardados: un
+// campo en null borra el dato. Email unico (DVAUT005). Retorna el usuario actualizado
+export interface UpdateMyUserBody {
+  email: string | null; // minusculas, max 254
+  name: string | null; // 1 a 100
+  lastName: string | null; // 1 a 100
+  telegramChatId: number | null; // distinto de 0, negativo en grupos
+}
+
+export function updateMe(body: UpdateMyUserBody, signal?: AbortSignal): Promise<ApiResult<User>> {
+  return api.put<User>('/auth/update/me', body, { signal });
+}
+
+// Body de PUT /auth/update/user (UpdateUserFormat): el super usuario reemplaza todos los datos de un usuario (la
+// contraseña va aparte). null en los maximos es sin limite. No se puede dar el privilegio de super usuario a otro
+// (DVAUT033) ni quitarselo o desactivar al super usuario (DVAUT034 / DVAUT035). C-TRD cierra las sesiones del usuario
+// si cambia el username o el privilegio o se desactiva. Retorna el usuario actualizado
+export interface UpdateUserBody extends UpdateMyUserBody {
+  idUser: string;
+  username: string; // 3 a 32, minusculas y numeros
+  idTypePrivilege: string;
+  isActive: boolean;
+  maxTriggersQuantity: number | null; // >= 0
+  maxConditionsQuantity: number | null; // >= 0
+  availableApis: string[]; // ids de APIs existentes (DVAUT026)
+}
+
+export function updateUser(body: UpdateUserBody, signal?: AbortSignal): Promise<ApiResult<User>> {
+  return api.put<User>('/auth/update/user', body, { signal });
+}
+
 export function resetUserPassword(body: ResetUserPasswordBody, signal?: AbortSignal): Promise<ApiResult<null>> {
   return api.put<null>('/auth/update/user/password', body, { signal });
 }
