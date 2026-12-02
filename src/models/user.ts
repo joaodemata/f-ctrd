@@ -19,10 +19,16 @@ export interface User {
   maxTriggersQuantity: number | null;
   maxConditionsQuantity: number | null;
   availableApis: string[];
-  config: Record<string, unknown>;
+  config: UserConfig;
   idCreatedBy: string | null;
   lastUpdatedAt: string;
   createdDate: string;
+}
+
+// Espejo de UserConfig (models/users_model.go). Los usuarios creados antes traen los campos en null
+export interface UserConfig {
+  // chat_id que entrega el bot de telegram al enviarle /start (negativo en grupos), null si no lo configuro
+  telegramChatId: number | null;
 }
 
 // Espejo de RecordOwnerData (models/users_model.go): usuario que creo el registro con su privilegio al momento de
