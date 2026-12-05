@@ -1595,6 +1595,18 @@ a {
   font-size: 0.85rem;
 }
 
+/* Codigo Pine plegado dentro de una celda de condiciones; ancho limitado para no estirar la tabla */
+.pine-code {
+  margin-top: 6px;
+  max-width: 420px;
+}
+
+.pine-code summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+
 .run-error {
   margin: 4px 0 0;
   white-space: pre-line;
