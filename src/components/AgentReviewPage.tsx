@@ -8,6 +8,7 @@ import { ReviewDecision } from '../models/agent';
 import { ConditionReviewStatusTag } from '../models/condition';
 import { TriggerStatusTag } from '../models/trigger';
 import { formatDateTime, formatDuration } from '../utils/format';
+import { ConditionPineCode } from './ConditionPineCode';
 import { CallbackParametersList } from './ConditionsTable';
 import { CopyButton } from './CopyButton';
 import { ErrorBanner } from './ErrorBanner';
@@ -286,6 +287,7 @@ export function AgentReviewPage() {
                         <td data-label="Callback">
                           <code className="small">{condition.callbackFunction}</code>
                           <CallbackParametersList parameters={condition.parametersCallback} />
+                          <ConditionPineCode pineCode={condition.pineCode} />
                         </td>
                         <td data-label={t('Cada', 'Every')}>
                           {condition.isWebhookOnly
