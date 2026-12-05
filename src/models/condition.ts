@@ -21,6 +21,9 @@ export interface Condition extends RecordOwner, RecordVisibility {
   // al dueño de la condicion o al super usuario (omitzero: falta en el resto y en las condiciones del cronjob)
   isWebhookOnly: boolean;
   idWebhook?: ObjectId;
+  // Codigo Pine de la condicion de webhook (lo escribe el Pine Author), ya con el idWebhook dentro. Mismas reglas que
+  // idWebhook: solo al dueño o al super usuario (omitempty: falta en el resto y si la condicion no tiene codigo)
+  pineCode?: string;
   // Cronjob: proxima evaluacion. Webhook: cuando vence el status activo si el hook no lo vuelve a confirmar
   nextExecutionAt: string | null;
   intervalSeconds: number | null;
