@@ -5,6 +5,7 @@ import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import type { Condition } from '../models/condition';
 import { formatDateTime, formatDuration } from '../utils/format';
+import { ConditionPineCode } from './ConditionPineCode';
 import { CopyButton } from './CopyButton';
 import { ErrorBanner } from './ErrorBanner';
 import { LifecycleButtons, type LifecycleAction } from './LifecycleButtons';
@@ -153,10 +154,13 @@ export function ConditionsTable({ refreshKey }: { refreshKey: number }) {
                         <td data-label="Callback">
                           {condition.isWebhookOnly ? (
                             condition.idWebhook ? (
-                              <span className="copy-row" title={t('ID del webhook', 'Webhook ID')}>
-                                <code className="small">{condition.idWebhook}</code>
-                                <CopyButton text={condition.idWebhook} />
-                              </span>
+                              <>
+                                <span className="copy-row" title={t('ID del webhook', 'Webhook ID')}>
+                                  <code className="small">{condition.idWebhook}</code>
+                                  <CopyButton text={condition.idWebhook} />
+                                </span>
+                                <ConditionPineCode pineCode={condition.pineCode} />
+                              </>
                             ) : (
                               '—'
                             )
