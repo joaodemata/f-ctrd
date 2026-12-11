@@ -1,5 +1,5 @@
 import { t, type Localized } from '../i18n/language';
-import { AGENT_RUN_STATUSES, AGENT_THESIS_STATUSES } from '../models/agent';
+import { AGENT_PROPOSAL_STATUSES, AGENT_RUN_STATUSES, AGENT_THESIS_STATUSES } from '../models/agent';
 import { BACKTEST_RUN_STATUSES } from '../models/backtest';
 import { NOTIFICATION_STATUSES } from '../models/notification';
 import { OPPORTUNITY_STATUSES } from '../models/opportunity';
@@ -19,6 +19,7 @@ function knownStatus(tag: string): Localized | undefined {
     OPPORTUNITY_STATUSES.find((item) => item.tag === tag)?.label ??
     AGENT_THESIS_STATUSES.find((item) => item.tag === tag)?.label ??
     AGENT_RUN_STATUSES.find((item) => item.tag === tag)?.label ??
+    AGENT_PROPOSAL_STATUSES.find((item) => item.tag === tag)?.label ??
     BACKTEST_RUN_STATUSES.find((item) => item.tag === tag)?.label ??
     Object.values(NOTIFICATION_STATUSES).find((item) => item.tag === tag)?.label ??
     GENERIC_STATUS_LABELS[tag]

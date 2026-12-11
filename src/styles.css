@@ -1030,9 +1030,10 @@ a {
 [data-status='OPPORTUNITY-CANCELED'] {
   --tone: var(--status-canceled);
 }
-/* Revision de lo que crean los agentes, cola de tesis y corridas */
+/* Revision de lo que crean los agentes, cola de tesis, corridas y propuestas */
 [data-status='STATUS-PENDING-FOR-APPROVE'],
 [data-status='THESIS-PENDING'],
+[data-status='PROPOSAL-PENDING'],
 [data-status='NOTIFICATION-PENDING'],
 [data-status='RUN-NEEDS-INPUT'],
 [data-status='BACKTEST-QUEUED'] {
@@ -1041,17 +1042,20 @@ a {
 [data-status='STATUS-NOT-APPROVED'],
 [data-status='STATUS-DEAD'],
 [data-status='RUN-FAILED'],
+[data-status='PROPOSAL-REJECTED'],
 [data-status='BACKTEST-FAILED'],
 [data-status='NOTIFICATION-FAILED'] {
   --tone: var(--status-canceled);
 }
 [data-status='THESIS-PROCESSING'],
 [data-status='RUN-RUNNING'],
+[data-status='PROPOSAL-APPROVED'],
 [data-status='BACKTEST-RUNNING'] {
   --tone: var(--status-finished);
 }
 [data-status='THESIS-PROCESSED'],
 [data-status='RUN-SUCCESS'],
+[data-status='PROPOSAL-IMPLEMENTED'],
 [data-status='BACKTEST-SUCCESS'],
 [data-status='NOTIFICATION-SENT'] {
   --tone: var(--status-active);
@@ -1533,6 +1537,37 @@ a {
   overflow-wrap: anywhere;
 }
 
+/* Rol del agente que propuso una tesis o una propuesta */
+.role-badge {
+  display: inline-block;
+  margin: 0 6px 4px 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rationale {
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+.rationale summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.rationale p {
+  margin: 6px 0 0;
+}
+
+.run-review__comment {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
 /* En el listado de corridas la tesis completa va en el detalle */
 .thesis-text--clamp {
   display: -webkit-box;
@@ -1619,6 +1654,14 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.review-reject {
+  display: grid;
+  gap: 6px;
+  min-width: min(320px, 100%);
+  white-space: normal;
+  text-align: left;
 }
 
 .button--danger {

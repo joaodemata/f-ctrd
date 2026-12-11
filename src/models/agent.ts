@@ -1,12 +1,16 @@
-import type { Localized } from '../i18n/language';
+import { t, type Localized } from '../i18n/language';
 import type { ObjectId } from './opportunity';
 import type { RecordOwner } from './user';
 
-// Espejo de models/agent_theses_model.go en C-TRD. Idea de inversion que el super usuario deja en la cola de los
-// agentes; cada viernes la corrida toma las AGENT_THESES_PER_RUN mas antiguas pendientes (FIFO)
+// Espejo de models/agent_theses_model.go en C-TRD. Idea de inversion en la cola de los agentes, creada por el super
+// usuario o por la empresa de agentes (usuario agente); el origen es el privilegio del dueño (tagTypePrivilege). Cada
+// jueves en la noche la corrida toma las AGENT_THESES_PER_RUN mas antiguas pendientes (FIFO, sin prioridad por origen)
 export interface AgentThesis extends RecordOwner {
   id: ObjectId;
   thesis: string;
+  // Solo en las tesis de la empresa de agentes, vacios en las del super usuario
+  rationale: string; // por que la propone y con que evidencia
+  proposedBy: string; // AgentRole
   idAsset: ObjectId;
   tagAsset: string;
   asset: string;
@@ -32,6 +36,22 @@ export interface AgentRunStep {
   createdAt: string;
 }
 
+// Entidades que revisa el super usuario (AgentRunReviewEntity* en models/agent_runs_model.go)
+export const AgentRunReviewEntity = {
+  Condition: 'CONDITION',
+  Trigger: 'TRIGGER',
+} as const;
+
+// Revision del super usuario de una condicion o del trigger de la corrida. El comentario (obligatorio al rechazar)
+// es lo que lee la empresa de agentes
+export interface AgentRunReview {
+  entity: string; // AgentRunReviewEntity
+  idEntity: ObjectId;
+  decision: string; // ReviewDecision
+  comment: string;
+  reviewedAt: string;
+}
+
 // Espejo de models/agent_runs_model.go en C-TRD. Corrida de los agentes sobre una tesis, a nombre del usuario agente
 export interface AgentRun extends RecordOwner {
   id: ObjectId;
@@ -55,12 +75,17 @@ export interface AgentRun extends RecordOwner {
   error: string | null;
   startedAt: string;
   finishedAt: string | null; // null mientras esta en ejecucion
+  // Revisiones del super usuario de las condiciones y el trigger que creo la corrida
+  reviews: AgentRunReview[] | null;
   lastUpdatedAt: string;
   createdDate: string;
 }
 
-// Tesis que toma cada corrida (AgentThesesPerRun en common/constants.go)
-export const AGENT_THESES_PER_RUN = 5;
+// Tesis que toma cada corrida, las mas antiguas sin importar quien las creo (AgentThesesPerRun en common/constants.go)
+export const AGENT_THESES_PER_RUN = 10;
+
+// Tesis que la empresa de agentes puede crear cada 7 dias (AgentThesesPerWeekByAgent)
+export const AGENT_THESES_PER_WEEK_BY_AGENT = 5;
 
 // Placeholder del codigo de un trigger que C-TRD reemplaza por el id del webhook (TriggerCodeWebhookPlaceholder)
 export const TRIGGER_CODE_WEBHOOK_PLACEHOLDER = '{{ID_WEBHOOK}}';
@@ -117,3 +142,77 @@ export const ReviewDecision = {
 } as const;
 
 export type ReviewDecision = (typeof ReviewDecision)[keyof typeof ReviewDecision];
+
+// Roles de la empresa de agentes que proponen tesis y propuestas (proposedBy en format_validates). CTO solo propone
+// propuestas, no tesis
+export const AGENT_ROLES: Readonly<Record<string, Localized>> = {
+  MACROECONOMIST: { es: 'Macroeconomista', en: 'Macroeconomist' },
+  TREND_ANALYST: { es: 'Analista de tendencias', en: 'Trend analyst' },
+  FINANCIAL_ANALYST: { es: 'Analista financiero', en: 'Financial analyst' },
+  CEO: { es: 'CEO', en: 'CEO' },
+  CTO: { es: 'CTO', en: 'CTO' },
+};
+
+// Nombre del rol en el idioma de la interfaz; uno desconocido se muestra tal cual
+export function agentRoleLabel(role: string): string {
+  const known = AGENT_ROLES[role];
+  return known ? t(known) : role;
+}
+
+// Espejo de models/agent_proposals_model.go en C-TRD. Propuesta de la empresa de agentes que no es una tesis (asset
+// nuevo, ajustar o retirar una condicion, callback, feature). Aprobarla solo cambia su status: no se ejecuta nada
+export interface AgentProposal extends RecordOwner {
+  id: ObjectId;
+  // Catalogo AGENT_PROPOSAL_TYPE
+  idType: ObjectId;
+  tagType: string;
+  type: string;
+  proposedBy: string; // AgentRole
+  title: string;
+  rationale: string;
+  payload: Record<string, unknown> | null; // detalle segun el tipo
+  evidence: string[] | null; // datos del snapshot que la respaldan
+  idCondition: ObjectId | null; // solo al ajustar o retirar una condicion
+  spec: string | null; // especificacion del CTO para las propuestas de codigo
+  // Catalogo AGENT_PROPOSAL_STATUS
+  idStatus: ObjectId;
+  tagStatus: string;
+  status: string;
+  // Revision del super usuario, null mientras esta pendiente
+  reviewComment: string | null;
+  reviewedAt: string | null;
+  lastUpdatedAt: string;
+  createdDate: string;
+}
+
+// AGENT_PROPOSAL_TYPE (common/constants.go)
+export const AgentProposalTypeTag = {
+  Asset: 'PROPOSAL-ASSET',
+  ConditionAdjust: 'PROPOSAL-CONDITION-ADJUST',
+  ConditionRetire: 'PROPOSAL-CONDITION-RETIRE',
+  Callback: 'PROPOSAL-CALLBACK',
+  Feature: 'PROPOSAL-FEATURE',
+} as const;
+
+export const AGENT_PROPOSAL_TYPES: readonly StatusOption[] = [
+  { tag: AgentProposalTypeTag.Asset, label: { es: 'Asset nuevo', en: 'New asset' } },
+  { tag: AgentProposalTypeTag.ConditionAdjust, label: { es: 'Ajustar condicion', en: 'Adjust condition' } },
+  { tag: AgentProposalTypeTag.ConditionRetire, label: { es: 'Retirar condicion', en: 'Retire condition' } },
+  { tag: AgentProposalTypeTag.Callback, label: { es: 'Callback nuevo', en: 'New callback' } },
+  { tag: AgentProposalTypeTag.Feature, label: { es: 'Feature', en: 'Feature' } },
+];
+
+// AGENT_PROPOSAL_STATUS (common/constants.go)
+export const AgentProposalStatusTag = {
+  Pending: 'PROPOSAL-PENDING',
+  Approved: 'PROPOSAL-APPROVED',
+  Rejected: 'PROPOSAL-REJECTED',
+  Implemented: 'PROPOSAL-IMPLEMENTED',
+} as const;
+
+export const AGENT_PROPOSAL_STATUSES: readonly StatusOption[] = [
+  { tag: AgentProposalStatusTag.Pending, label: { es: 'Pendiente', en: 'Pending' } },
+  { tag: AgentProposalStatusTag.Approved, label: { es: 'Aprobada', en: 'Approved' } },
+  { tag: AgentProposalStatusTag.Rejected, label: { es: 'Rechazada', en: 'Rejected' } },
+  { tag: AgentProposalStatusTag.Implemented, label: { es: 'Implementada', en: 'Implemented' } },
+];

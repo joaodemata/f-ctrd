@@ -1,6 +1,7 @@
 import { useState, type ComponentType } from 'react';
 import { apiBaseUrl } from './api/config';
 import { Disclaimer } from './components/Disclaimer';
+import { AgentProposalsPage } from './components/AgentProposalsPage';
 import { AgentReviewPage } from './components/AgentReviewPage';
 import { AgentRunsPage } from './components/AgentRunsPage';
 import { AgentThesesPage } from './components/AgentThesesPage';
@@ -116,7 +117,7 @@ const ROUTES: readonly Route[] = [
   {
     path: '/agentes/tesis',
     label: { es: 'Tesis de agentes', en: 'Agent theses' },
-    description: { es: 'Cola de ideas que los agentes procesan los viernes', en: 'Queue of ideas the agents process on Fridays' },
+    description: { es: 'Cola de ideas que los agentes procesan los jueves en la noche', en: 'Queue of ideas the agents process on Thursday nights' },
     group: 'admin',
     component: AgentThesesPage,
     superUser: true,
@@ -138,6 +139,17 @@ const ROUTES: readonly Route[] = [
     },
     group: 'admin',
     component: AgentReviewPage,
+    superUser: true,
+  },
+  {
+    path: '/agentes/propuestas',
+    label: { es: 'Propuestas de agentes', en: 'Agent proposals' },
+    description: {
+      es: 'Aprobar o rechazar assets, ajustes de condiciones, callbacks y features que proponen los agentes',
+      en: 'Approve or reject the assets, condition changes, callbacks and features the agents propose',
+    },
+    group: 'admin',
+    component: AgentProposalsPage,
     superUser: true,
   },
   { path: '/ayuda', label: { es: 'Ayuda', en: 'Help' }, component: HelpPage },
