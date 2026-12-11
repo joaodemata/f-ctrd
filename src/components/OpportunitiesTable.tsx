@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { ConditionStatusTag, type Opportunity } from '../models/opportunity';
+import { ConditionStatusTag, conditionsAlwaysMet, type Opportunity } from '../models/opportunity';
 import { formatDateTime, formatPrice, formatTimeLeft } from '../utils/format';
 import { OpportunityDetail } from './OpportunityDetail';
 import { StatusBadge } from './StatusBadge';
@@ -19,6 +19,15 @@ function conditionsMet(opportunity: Opportunity): string {
   return `${met}/${conditions.length}`;
 }
 
+// Chevron que gira al abrir la fila (estilos en .row-chevron)
+function Chevron() {
+  return (
+    <svg className="row-chevron" viewBox="0 0 12 12" aria-hidden="true">
+      <path d="M4.5 3 L7.5 6 L4.5 9" />
+    </svg>
+  );
+}
+
 export function OpportunitiesTable({ opportunities }: OpportunitiesTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -33,6 +42,12 @@ export function OpportunitiesTable({ opportunities }: OpportunitiesTableProps) {
 
   return (
     <div className="table-wrap">
+      <p className="table-hint muted small">
+        {t(
+          'Toca una oportunidad para ver sus condiciones y su detalle.',
+          'Tap an opportunity to see its conditions and details.',
+        )}
+      </p>
       <table className="table table--cards">
         <thead>
           <tr>
@@ -51,18 +66,28 @@ export function OpportunitiesTable({ opportunities }: OpportunitiesTableProps) {
         <tbody>
           {opportunities.map((opportunity) => {
             const expanded = expandedId === opportunity.id;
+            const toggle = () => setExpandedId(expanded ? null : opportunity.id);
             return (
               <Fragment key={opportunity.id}>
-                <tr className="table__row" data-expanded={expanded} data-status={opportunity.tagStatus}>
+                {/* Toda la fila abre el detalle; los botones (accesibles por teclado) manejan su propio click */}
+                <tr
+                  className="table__row table__row--expandable"
+                  data-expanded={expanded}
+                  data-status={opportunity.tagStatus}
+                  onClick={(event) => {
+                    if ((event.target as HTMLElement).closest('button, a')) return;
+                    toggle();
+                  }}
+                >
                   <td className="cell--toggle">
                     <button
                       type="button"
-                      className="icon-button"
+                      className="icon-button icon-button--expand"
                       aria-expanded={expanded}
                       aria-label={expanded ? t('Ocultar detalle', 'Hide details') : t('Ver detalle', 'Show details')}
-                      onClick={() => setExpandedId(expanded ? null : opportunity.id)}
+                      onClick={toggle}
                     >
-                      {expanded ? '▾' : '▸'}
+                      <Chevron />
                     </button>
                   </td>
                   <td className="cell--main">
@@ -73,7 +98,16 @@ export function OpportunitiesTable({ opportunities }: OpportunitiesTableProps) {
                   <td data-label={t('Estado', 'Status')}>
                     <StatusBadge tag={opportunity.tagStatus} label={opportunity.status || opportunity.tagStatus} />
                   </td>
-                  <td data-label={t('Condiciones', 'Conditions')}>{conditionsMet(opportunity)}</td>
+                  <td data-label={t('Condiciones', 'Conditions')}>
+                    <button type="button" className="conditions-toggle" aria-expanded={expanded} onClick={toggle}>
+                      {/* En Activa/Finalizada siempre seria N/N: solo el boton */}
+                      {!conditionsAlwaysMet(opportunity.tagStatus) && (
+                        <span className="conditions-toggle__count">{conditionsMet(opportunity)}</span>
+                      )}
+                      <span>{expanded ? t('Ocultar', 'Hide') : t('Ver condiciones', 'View conditions')}</span>
+                      <Chevron />
+                    </button>
+                  </td>
                   <td className="num" data-label={t('Precio disparo', 'Trigger price')}>{formatPrice(opportunity.priceTriggered)}</td>
                   <td data-label={t('Creada', 'Created')}>{formatDateTime(opportunity.createdDate)}</td>
                   <td data-label={t('Expira', 'Expires')} title={formatDateTime(opportunity.expirationDate)}>{formatTimeLeft(opportunity.expirationDate)}</td>

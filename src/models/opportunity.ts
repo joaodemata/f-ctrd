@@ -25,6 +25,12 @@ export const OpportunityStatusTag = {
 
 export type OpportunityStatusTag = (typeof OpportunityStatusTag)[keyof typeof OpportunityStatusTag];
 
+// Activa y Finalizada solo se alcanzan con todas las condiciones cumplidas (Finalizada viene de Activa, y una Activa no
+// vuelve atras), asi que su estado de condiciones no aporta: siempre estan todas en verde
+export function conditionsAlwaysMet(tagStatus: string): boolean {
+  return tagStatus === OpportunityStatusTag.Active || tagStatus === OpportunityStatusTag.Finished;
+}
+
 // Catalogo de estados (common/constants.go). `name` es lo que se guarda en el campo status
 // y lo que matchea el search del backend; `label` es lo que se muestra en el idioma de la interfaz
 export interface OpportunityStatusInfo {
