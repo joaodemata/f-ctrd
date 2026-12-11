@@ -1,4 +1,4 @@
-import type { Opportunity, RiskManagement } from '../models/opportunity';
+import { conditionsAlwaysMet, type Opportunity, type RiskManagement } from '../models/opportunity';
 import { formatDateTime, formatPrice, formatProbability } from '../utils/format';
 import { RecordAccess } from './RecordAccess';
 import { StatusBadge } from './StatusBadge';
@@ -28,6 +28,8 @@ function RiskList({ title, items }: { title: string; items: RiskManagement[] | n
 // Panel expandido de una oportunidad: condiciones, precios y gestion de riesgo
 export function OpportunityDetail({ opportunity }: { opportunity: Opportunity }) {
   const conditions = opportunity.conditions ?? [];
+  // En Activa/Finalizada todas se cumplieron: se listan sin estado para no repetir "Activa" en cada una
+  const allMet = conditionsAlwaysMet(opportunity.tagStatus);
 
   return (
     <div className="detail">
@@ -83,18 +85,25 @@ export function OpportunityDetail({ opportunity }: { opportunity: Opportunity })
           )}
         </p>
       ) : (
-        <ul className="conditions">
-          {conditions.map((condition) => (
-            <li key={condition.idCondition}>
-              <StatusBadge tag={condition.tagStatus} label={condition.status || condition.tagStatus} />
-              <div>
-                <strong>{condition.nameCondition}</strong>
-                <span className="muted"> · {condition.nameProvider}</span>
-                {condition.descriptionCondition && <p className="muted">{condition.descriptionCondition}</p>}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <>
+          {allMet && (
+            <p className="muted small">
+              {t('Todas se cumplieron al activarse la oportunidad.', 'All of them were met when the opportunity was activated.')}
+            </p>
+          )}
+          <ul className={allMet ? 'conditions conditions--plain' : 'conditions'}>
+            {conditions.map((condition) => (
+              <li key={condition.idCondition}>
+                {!allMet && <StatusBadge tag={condition.tagStatus} label={condition.status || condition.tagStatus} />}
+                <div>
+                  <strong>{condition.nameCondition}</strong>
+                  <span className="muted"> · {condition.nameProvider}</span>
+                  {condition.descriptionCondition && <p className="muted">{condition.descriptionCondition}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <p className="tracking">ID {opportunity.id}</p>
     </div>

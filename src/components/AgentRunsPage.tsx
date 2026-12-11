@@ -3,7 +3,15 @@ import { listAgentRuns } from '../api/agents';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { useHashParams } from '../hooks/useHashRoute';
-import { AGENT_RUN_STATUSES, agentLabel, type AgentRun, type AgentRunStep } from '../models/agent';
+import {
+  AGENT_RUN_STATUSES,
+  AgentRunReviewEntity,
+  ReviewDecision,
+  agentLabel,
+  type AgentRun,
+  type AgentRunReview,
+  type AgentRunStep,
+} from '../models/agent';
 import { formatDateTime, formatDuration, parseApiDate } from '../utils/format';
 import { CopyButton } from './CopyButton';
 import { ErrorBanner } from './ErrorBanner';
@@ -62,8 +70,34 @@ function StepItem({ step }: { step: AgentRunStep }) {
   );
 }
 
+// Revision del super usuario de una condicion o del trigger de la corrida, con el motivo que leen los agentes
+function ReviewItem({ review }: { review: AgentRunReview }) {
+  const approved = review.decision === ReviewDecision.Approve;
+  const entity =
+    review.entity === AgentRunReviewEntity.Trigger
+      ? 'Trigger'
+      : review.entity === AgentRunReviewEntity.Condition
+        ? t('Condicion', 'Condition')
+        : review.entity;
+
+  return (
+    <li className="run-step" data-accepted={approved}>
+      <div className="run-step__head">
+        <strong>{entity}</strong>
+        <code className="small">{review.idEntity}</code>
+        <span className="muted small">{formatDateTime(review.reviewedAt)}</span>
+        <span className={approved ? 'run-step__result run-step__result--ok' : 'run-step__result'}>
+          {approved ? t('Aprobada', 'Approved') : t('Rechazada', 'Rejected')}
+        </span>
+      </div>
+      {review.comment && <p className="thesis-text run-review__comment">{review.comment}</p>}
+    </li>
+  );
+}
+
 function RunDetail({ run }: { run: AgentRun }) {
   const steps = run.steps ?? [];
+  const reviews = run.reviews ?? [];
   const conditions = run.idConditions ?? [];
   const created = conditions.length > 0 || run.idTrigger !== null;
 
@@ -121,6 +155,19 @@ function RunDetail({ run }: { run: AgentRun }) {
             <p className="run-error">{run.error}</p>
           </div>
         </div>
+      )}
+
+      {reviews.length > 0 && (
+        <>
+          <h4>
+            {t('Revisiones', 'Reviews')} ({reviews.length})
+          </h4>
+          <ol className="run-steps">
+            {reviews.map((review, index) => (
+              <ReviewItem key={index} review={review} />
+            ))}
+          </ol>
+        </>
       )}
 
       <h4>
