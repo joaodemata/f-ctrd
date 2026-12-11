@@ -3,7 +3,14 @@ import { createAgentThesis, deleteAgentThesis, listAgentTheses, type CreateAgent
 import { useApiMutation } from '../hooks/useApiMutation';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
-import { AGENT_THESES_PER_RUN, AGENT_THESIS_STATUSES, AgentThesisStatusTag } from '../models/agent';
+import {
+  AGENT_THESES_PER_RUN,
+  AGENT_THESES_PER_WEEK_BY_AGENT,
+  AGENT_THESIS_STATUSES,
+  AgentThesisStatusTag,
+  agentRoleLabel,
+} from '../models/agent';
+import { USER_PRIVILEGE, isAgentOwner } from '../models/user';
 import { CatalogType, type Catalog } from '../models/catalog';
 import { formatDateTime } from '../utils/format';
 import { AssetPicker, type AssetOption } from './AssetPicker';
@@ -25,6 +32,13 @@ interface ThesisFormValues {
   thesis: string;
 }
 
+// Origen de la tesis: el privilegio del dueño (filtro tagTypePrivilege de /list/agent_theses)
+const ORIGINS = [
+  { tag: '', label: { es: 'Todas', en: 'All' } },
+  { tag: USER_PRIVILEGE.superUser.tag, label: { es: 'Mias', en: 'Mine' } },
+  { tag: USER_PRIVILEGE.agent.tag, label: { es: 'Empresa de agentes', en: 'Agents company' } },
+] as const;
+
 const EMPTY_FORM: ThesisFormValues = { asset: null, action: null, thesis: '' };
 
 type FieldErrors = Partial<Record<keyof CreateAgentThesisBody, string>>;
@@ -43,8 +57,8 @@ function validate(values: ThesisFormValues): FieldErrors {
   return errors;
 }
 
-// Cola de tesis de los agentes: el super usuario agrega ideas de inversion y cada viernes la corrida toma las
-// AGENT_THESES_PER_RUN pendientes mas antiguas
+// Cola de tesis de los agentes: el super usuario y la empresa de agentes agregan ideas de inversion y cada jueves en la
+// noche la corrida toma las AGENT_THESES_PER_RUN pendientes mas antiguas, sin prioridad por origen
 export function AgentThesesPage() {
   const [values, setValues] = useState<ThesisFormValues>(EMPTY_FORM);
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
@@ -53,14 +67,15 @@ export function AgentThesesPage() {
   const create = useApiMutation(createAgentThesis);
 
   const [tagStatus, setTagStatus] = useState<string>(AgentThesisStatusTag.Pending);
+  const [tagTypePrivilege, setTagTypePrivilege] = useState<string>('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const debouncedSearch = useDebouncedValue(search.trim());
 
   const list = useApiQuery(
-    (signal) => listAgentTheses({ limit, page, search: debouncedSearch, tagStatus }, signal),
-    [limit, page, debouncedSearch, tagStatus, formKey],
+    (signal) => listAgentTheses({ limit, page, search: debouncedSearch, tagStatus, tagTypePrivilege }, signal),
+    [limit, page, debouncedSearch, tagStatus, tagTypePrivilege, formKey],
   );
 
   const remove = useApiMutation(deleteAgentThesis);
@@ -96,8 +111,9 @@ export function AgentThesesPage() {
     if (result.ok) list.refetch();
   };
 
-  // La posicion en la cola solo tiene sentido en el listado de pendientes sin busqueda (orden FIFO completo)
-  const showQueuePosition = tagStatus === AgentThesisStatusTag.Pending && debouncedSearch === '';
+  // La posicion en la cola solo tiene sentido en el listado de pendientes sin busqueda ni origen (orden FIFO completo)
+  const showQueuePosition =
+    tagStatus === AgentThesisStatusTag.Pending && debouncedSearch === '' && tagTypePrivilege === '';
   const thesisLength = values.thesis.trim().length;
 
   return (
@@ -107,8 +123,8 @@ export function AgentThesesPage() {
           <h1>{t('Tesis de agentes', 'Agent theses')}</h1>
           <p className="muted small">
             {t(
-              `Ideas de inversion para los agentes. Cada viernes la corrida toma las ${AGENT_THESES_PER_RUN} pendientes mas antiguas y crea condiciones y un trigger que quedan pendientes de tu `,
-              `Investment ideas for the agents. Every Friday the run takes the ${AGENT_THESES_PER_RUN} oldest pending ones and creates conditions and a trigger that wait for your `,
+              `Ideas de inversion para los agentes, tuyas o de la empresa de agentes (maximo ${AGENT_THESES_PER_WEEK_BY_AGENT} cada 7 dias). Cada jueves en la noche la corrida toma las ${AGENT_THESES_PER_RUN} pendientes mas antiguas, sin prioridad por origen, y crea condiciones y un trigger que quedan pendientes de tu `,
+              `Investment ideas for the agents, yours or from the agents company (at most ${AGENT_THESES_PER_WEEK_BY_AGENT} every 7 days). Every Thursday night the run takes the ${AGENT_THESES_PER_RUN} oldest pending ones, with no priority by origin, and creates conditions and a trigger that wait for your `,
             )}
             <a href="#/agentes/revision">{t('revision', 'review')}</a>.
           </p>
@@ -211,6 +227,22 @@ export function AgentThesesPage() {
               </select>
             </label>
             <label className="field">
+              <span>{t('Origen', 'Origin')}</span>
+              <select
+                value={tagTypePrivilege}
+                onChange={(event) => {
+                  setTagTypePrivilege(event.target.value);
+                  setPage(1);
+                }}
+              >
+                {ORIGINS.map((origin) => (
+                  <option key={origin.tag} value={origin.tag}>
+                    {t(origin.label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
               <span>{t('Buscar', 'Search')}</span>
               <input
                 type="search"
@@ -271,7 +303,21 @@ export function AgentThesesPage() {
                               </td>
                             )}
                             <td className="cell--main">
+                              {isAgentOwner(thesis) && (
+                                <span
+                                  className="role-badge"
+                                  title={t('Propuesta por la empresa de agentes', 'Proposed by the agents company')}
+                                >
+                                  {thesis.proposedBy ? agentRoleLabel(thesis.proposedBy) : t('Agente', 'Agent')}
+                                </span>
+                              )}
                               <span className="thesis-text">{thesis.thesis}</span>
+                              {thesis.rationale && (
+                                <details className="rationale">
+                                  <summary>{t('Por que la propone', 'Why it is proposed')}</summary>
+                                  <p className="thesis-text">{thesis.rationale}</p>
+                                </details>
+                              )}
                             </td>
                             <td data-label="Asset">{thesis.asset || thesis.tagAsset}</td>
                             <td data-label={t('Accion', 'Action')}>{thesis.action || thesis.tagAction}</td>

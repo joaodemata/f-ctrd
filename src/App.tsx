@@ -1,6 +1,7 @@
 import { useState, type ComponentType } from 'react';
 import { apiBaseUrl } from './api/config';
 import { Disclaimer } from './components/Disclaimer';
+import { AgentProposalsPage } from './components/AgentProposalsPage';
 import { AgentReviewPage } from './components/AgentReviewPage';
 import { AgentRunsPage } from './components/AgentRunsPage';
 import { AgentThesesPage } from './components/AgentThesesPage';
@@ -50,6 +51,7 @@ const ROUTES: readonly Route[] = [
     label: { es: 'Triggers', en: 'Triggers' },
     description: { es: 'Triggers activos: detalle, versiones y edicion', en: 'Active triggers: details, versions and editing' },
     group: 'admin',
+    section: 'strategy',
     component: TriggersPage,
     superUser: true,
   },
@@ -58,6 +60,7 @@ const ROUTES: readonly Route[] = [
     label: { es: 'Nuevo trigger', en: 'New trigger' },
     description: { es: 'Crear la senal que abre oportunidades', en: 'Create the signal that opens opportunities' },
     group: 'admin',
+    section: 'strategy',
     component: TriggerPage,
     superUser: true,
   },
@@ -73,6 +76,7 @@ const ROUTES: readonly Route[] = [
     label: { es: 'Condiciones', en: 'Conditions' },
     description: { es: 'Crear condiciones y ver su ultima evaluacion', en: 'Create conditions and see their last evaluation' },
     group: 'admin',
+    section: 'strategy',
     component: ConditionPage,
     superUser: true,
   },
@@ -81,6 +85,7 @@ const ROUTES: readonly Route[] = [
     label: { es: 'Google Trends', en: 'Google Trends' },
     description: { es: 'Subir el CSV de Google Trends de un asset', en: 'Upload the Google Trends CSV of an asset' },
     group: 'admin',
+    section: 'strategy',
     component: GoogleTrendsPage,
     superUser: true,
   },
@@ -92,6 +97,7 @@ const ROUTES: readonly Route[] = [
       en: 'Simulate triggers on TradingView data and compare results',
     },
     group: 'admin',
+    section: 'backtesting',
     component: BacktestRunsPage,
     superUser: true,
   },
@@ -103,6 +109,7 @@ const ROUTES: readonly Route[] = [
       en: 'Upload the CSV exported from TradingView for an asset and timeframe',
     },
     group: 'admin',
+    section: 'backtesting',
     component: BacktestDatasetsPage,
     superUser: true,
   },
@@ -116,8 +123,9 @@ const ROUTES: readonly Route[] = [
   {
     path: '/agentes/tesis',
     label: { es: 'Tesis de agentes', en: 'Agent theses' },
-    description: { es: 'Cola de ideas que los agentes procesan los viernes', en: 'Queue of ideas the agents process on Fridays' },
+    description: { es: 'Cola de ideas que los agentes procesan los jueves en la noche', en: 'Queue of ideas the agents process on Thursday nights' },
     group: 'admin',
+    section: 'agents',
     component: AgentThesesPage,
     superUser: true,
   },
@@ -126,6 +134,7 @@ const ROUTES: readonly Route[] = [
     label: { es: 'Corridas de agentes', en: 'Agent runs' },
     description: { es: 'Pasos, problemas y resultado de cada corrida', en: 'Steps, problems and result of each run' },
     group: 'admin',
+    section: 'agents',
     component: AgentRunsPage,
     superUser: true,
   },
@@ -137,7 +146,20 @@ const ROUTES: readonly Route[] = [
       en: 'Approve or reject the conditions and triggers of the agents',
     },
     group: 'admin',
+    section: 'agents',
     component: AgentReviewPage,
+    superUser: true,
+  },
+  {
+    path: '/agentes/propuestas',
+    label: { es: 'Propuestas de agentes', en: 'Agent proposals' },
+    description: {
+      es: 'Aprobar o rechazar assets, ajustes de condiciones, callbacks y features que proponen los agentes',
+      en: 'Approve or reject the assets, condition changes, callbacks and features the agents propose',
+    },
+    group: 'admin',
+    section: 'agents',
+    component: AgentProposalsPage,
     superUser: true,
   },
   { path: '/ayuda', label: { es: 'Ayuda', en: 'Help' }, component: HelpPage },
@@ -150,6 +172,7 @@ const ROUTES: readonly Route[] = [
       en: 'Every notification: recipient, channel and delivery',
     },
     group: 'admin',
+    section: 'system',
     component: NotificationsPage,
     superUser: true,
   },

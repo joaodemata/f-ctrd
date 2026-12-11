@@ -1,4 +1,5 @@
 import { apiBaseUrl } from '../api/config';
+import { AGENT_THESES_PER_RUN, AGENT_THESES_PER_WEEK_BY_AGENT } from '../models/agent';
 import { OpportunityStatusTag } from '../models/opportunity';
 import {
   ConditionExamples,
@@ -502,12 +503,14 @@ export function HelpContentEs() {
         </p>
         <ol className="help-list">
           <li>
-            En <a href="#/agentes/tesis">Tesis de agentes</a> agregas una tesis (asset, accion e idea en texto libre). Las
-            tesis forman una cola: la mas antigua primero. Solo se pueden borrar las pendientes.
+            En <a href="#/agentes/tesis">Tesis de agentes</a> agregas una tesis (asset, accion e idea en texto libre). La
+            empresa de agentes tambien propone tesis, con el rol que la propuso y su motivo, hasta{' '}
+            {AGENT_THESES_PER_WEEK_BY_AGENT} cada 7 dias; el filtro <em>Origen</em> las separa de las tuyas. Todas forman
+            una sola cola: la mas antigua primero, sin prioridad por origen. Solo se pueden borrar las pendientes.
           </li>
           <li>
-            Cada viernes por la noche una corrida toma las 5 tesis pendientes mas antiguas; el resto espera a la semana
-            siguiente. Los agentes (Condition Designer, Trigger Composer y Pine Author) disenan las condiciones, el
+            Cada jueves por la noche una corrida toma las {AGENT_THESES_PER_RUN} tesis pendientes mas antiguas; el resto
+            espera a la semana siguiente. Los agentes (Condition Designer, Trigger Composer y Pine Author) disenan las condiciones, el
             trigger y el codigo, y C-TRD valida cada salida. Si Claude no esta disponible, la tesis vuelve a la cola.
           </li>
           <li>
@@ -517,7 +520,8 @@ export function HelpContentEs() {
           </li>
           <li>
             En <a href="#/agentes/revision">Revision de agentes</a> apruebas o rechazas. Mientras esten pendientes, el
-            cronjob no evalua esas condiciones y el webhook rechaza esos triggers.
+            cronjob no evalua esas condiciones y el webhook rechaza esos triggers. Cada revision queda en la seccion{' '}
+            <em>Revisiones</em> del detalle de la corrida.
           </li>
         </ol>
         <ul className="help-list">
@@ -526,13 +530,20 @@ export function HelpContentEs() {
             y empiezan a evaluarse. Despues crea la alerta en TradingView con el codigo Pine del trigger.
           </li>
           <li>
-            <strong>Rechazar</strong> no se puede deshacer: queda <em>No aprobado</em>, no se borra, y ninguna condicion
+            <strong>Rechazar</strong> exige un motivo (hasta 2000 caracteres): la empresa de agentes lo lee para no volver
+            a proponer lo mismo. No se puede deshacer: queda <em>No aprobado</em>, no se borra, y ninguna condicion
             rechazada se puede usar en un trigger nuevo o aprobado. Una condicion que usa un trigger solo se rechaza
             despues de rechazar el trigger.
           </li>
           <li>
             Editar un trigger pendiente desde <a href="#/triggers">Triggers</a> no aplica: ese listado solo muestra los
             activos. Si hay que corregirlo, apruebalo y editalo despues, o rechazalo.
+          </li>
+          <li>
+            En <a href="#/agentes/propuestas">Propuestas de agentes</a> la empresa de agentes propone lo que no es una
+            tesis: un asset nuevo, ajustar o retirar una condicion, un callback o una feature, con su motivo, evidencia y
+            detalle. Tambien se aprueban o se rechazan con motivo, pero <strong>aprobar solo cambia el estado</strong>: no
+            se crea ni se modifica nada; implementarla (estado <em>Implementada</em>) sigue siendo manual.
           </li>
         </ul>
       </Section>

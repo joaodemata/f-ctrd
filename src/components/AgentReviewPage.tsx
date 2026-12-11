@@ -63,11 +63,11 @@ export function AgentReviewPage() {
     conditions.refetch();
   };
 
-  const handleTrigger = async (idTrigger: string, name: string, decision: ReviewDecision) => {
+  const handleTrigger = async (idTrigger: string, name: string, decision: ReviewDecision, comment?: string) => {
     conditionReview.reset();
     setLastReview(null);
     setReviewing({ id: idTrigger, decision });
-    const result = await triggerReview.run({ idTrigger, decision });
+    const result = await triggerReview.run({ idTrigger, decision, comment });
     setReviewing(null);
     if (result.ok) {
       setLastReview(
@@ -86,11 +86,11 @@ export function AgentReviewPage() {
     }
   };
 
-  const handleCondition = async (idCondition: string, name: string, decision: ReviewDecision) => {
+  const handleCondition = async (idCondition: string, name: string, decision: ReviewDecision, comment?: string) => {
     triggerReview.reset();
     setLastReview(null);
     setReviewing({ id: idCondition, decision });
-    const result = await conditionReview.run({ idCondition, decision });
+    const result = await conditionReview.run({ idCondition, decision, comment });
     setReviewing(null);
     if (result.ok) {
       setLastReview(
@@ -199,7 +199,7 @@ export function AgentReviewPage() {
                                 'Queda Activo y aprueba sus condiciones pendientes',
                                 'Becomes Active and approves its pending conditions',
                               )}
-                              onDecision={(decision) => void handleTrigger(trigger.id, trigger.name, decision)}
+                              onDecision={(decision, comment) => void handleTrigger(trigger.id, trigger.name, decision, comment)}
                             />
                           )
                         : undefined
@@ -302,7 +302,7 @@ export function AgentReviewPage() {
                             <ReviewButtons
                               pendingDecision={decisionFor(condition.id)}
                               disabled={reviewing !== null}
-                              onDecision={(decision) => void handleCondition(condition.id, condition.name, decision)}
+                              onDecision={(decision, comment) => void handleCondition(condition.id, condition.name, decision, comment)}
                             />
                           ) : (
                             <StatusBadge tag={condition.tagStatus} label={condition.status || condition.tagStatus} />
