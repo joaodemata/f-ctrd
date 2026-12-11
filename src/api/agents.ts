@@ -1,6 +1,6 @@
 import { api } from './client';
 import type { ApiResult } from './types';
-import type { AgentRun, AgentThesis, ReviewDecision } from '../models/agent';
+import type { AgentProposal, AgentRun, AgentThesis, ReviewDecision } from '../models/agent';
 
 // Rutas de los agentes para el super usuario (routers/list_route.go y routers/operation_route.go). Las de la
 // corrida (/operation/agent/start_run y finish_run) son del usuario agente y el frontend no las usa
@@ -11,6 +11,7 @@ export interface ListAgentThesesParams {
   page?: number;
   search?: string; // literal, C-TRD lo escapa (tesis, tag y nombre del asset)
   tagStatus?: string; // AGENT_THESIS_STATUS, vacio lista todas
+  tagTypePrivilege?: string; // origen: SUPER_USER o AGENT (USER_PRIVILEGE), vacio lista todas
 }
 
 // Las mas antiguas primero (orden FIFO de la cola). `page` es el total de documentos que cumplen el filtro
@@ -84,6 +85,7 @@ export function deleteAgentThesis(
 export interface ReviewConditionBody {
   idCondition: string;
   decision: ReviewDecision;
+  comment?: string; // motivo, max 2000; obligatorio al rechazar (CC003), la empresa de agentes lo lee
 }
 
 export interface ReviewConditionData {
@@ -103,6 +105,7 @@ export function reviewCondition(
 export interface ReviewTriggerBody {
   idTrigger: string;
   decision: ReviewDecision;
+  comment?: string; // motivo, max 2000; obligatorio al rechazar (CC003)
 }
 
 export interface ReviewTriggerData {
@@ -112,4 +115,46 @@ export interface ReviewTriggerData {
 
 export function reviewTrigger(body: ReviewTriggerBody, signal?: AbortSignal): Promise<ApiResult<ReviewTriggerData>> {
   return api.put<ReviewTriggerData>('/operation/review/trigger', body, { signal });
+}
+
+// Query params de GET /list/agent_proposals (PaginationFormat + ListAgentProposalsFormat)
+export interface ListAgentProposalsParams {
+  limit?: number;
+  page?: number;
+  search?: string; // literal, C-TRD lo escapa (titulo y rationale)
+  tagType?: string; // AGENT_PROPOSAL_TYPE
+  tagStatus?: string; // AGENT_PROPOSAL_STATUS
+}
+
+// Las mas recientes primero. `page` es el total de documentos que cumplen el filtro
+export interface ListAgentProposalsData {
+  proposals: AgentProposal[];
+  page: number;
+}
+
+export function listAgentProposals(
+  params: ListAgentProposalsParams,
+  signal?: AbortSignal,
+): Promise<ApiResult<ListAgentProposalsData>> {
+  return api.get<ListAgentProposalsData>('/list/agent_proposals', { query: { ...params }, signal });
+}
+
+// PUT /operation/review/agent_proposal: solo propuestas pendientes (DVOPR101; inexistente DVOPR100). Aprobarla
+// solo cambia su status, no ejecuta nada
+export interface ReviewAgentProposalBody {
+  idProposal: string;
+  decision: ReviewDecision;
+  comment?: string; // motivo, max 2000; obligatorio al rechazar (CC003)
+}
+
+export interface ReviewAgentProposalData {
+  idProposal: string;
+  decision: ReviewDecision;
+}
+
+export function reviewAgentProposal(
+  body: ReviewAgentProposalBody,
+  signal?: AbortSignal,
+): Promise<ApiResult<ReviewAgentProposalData>> {
+  return api.put<ReviewAgentProposalData>('/operation/review/agent_proposal', body, { signal });
 }

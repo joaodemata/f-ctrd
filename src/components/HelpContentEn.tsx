@@ -1,4 +1,5 @@
 import { apiBaseUrl } from '../api/config';
+import { AGENT_THESES_PER_RUN, AGENT_THESES_PER_WEEK_BY_AGENT } from '../models/agent';
 import { OpportunityStatusTag } from '../models/opportunity';
 import {
   ConditionExamples,
@@ -498,10 +499,13 @@ export function HelpContentEn() {
         <ol className="help-list">
           <li>
             In <a href="#/agentes/tesis">Agent theses</a> you add a thesis (asset, action and an idea in free text). The
-            theses form a queue: oldest first. Only pending ones can be deleted.
+            agents company also proposes theses, with the role that proposed it and its rationale, up to{' '}
+            {AGENT_THESES_PER_WEEK_BY_AGENT} every 7 days; the <em>Origin</em> filter separates them from yours. They all
+            form a single queue: oldest first, with no priority by origin. Only pending ones can be deleted.
           </li>
           <li>
-            Every Friday night a run takes the 5 oldest pending theses; the rest wait for the next week. The agents
+            Every Thursday night a run takes the {AGENT_THESES_PER_RUN} oldest pending theses; the rest wait for the next
+            week. The agents
             (Condition Designer, Trigger Composer and Pine Author) design the conditions, the trigger and the code, and
             C-TRD validates each output. If Claude is not available, the thesis goes back to the queue.
           </li>
@@ -512,7 +516,8 @@ export function HelpContentEn() {
           </li>
           <li>
             In <a href="#/agentes/revision">Agent review</a> you approve or reject. While they are pending, the cronjob
-            does not evaluate those conditions and the webhook rejects those triggers.
+            does not evaluate those conditions and the webhook rejects those triggers. Each review is kept in the{' '}
+            <em>Reviews</em> section of the run detail.
           </li>
         </ol>
         <ul className="help-list">
@@ -521,13 +526,20 @@ export function HelpContentEn() {
             Inactive and start being evaluated. Then create the TradingView alert with the trigger's Pine code.
           </li>
           <li>
-            <strong>Rejecting</strong> cannot be undone: it stays <em>Not approved</em>, it is not deleted, and no
+            <strong>Rejecting</strong> requires a reason (up to 2000 characters): the agents company reads it so it does
+            not propose the same again. It cannot be undone: it stays <em>Not approved</em>, it is not deleted, and no
             rejected condition can be used in a new or approved trigger. A condition used by a trigger can only be
             rejected after the trigger is rejected.
           </li>
           <li>
             Editing a pending trigger from <a href="#/triggers">Triggers</a> does not apply: that list only shows active
             ones. If it needs fixing, approve it and edit it afterwards, or reject it.
+          </li>
+          <li>
+            In <a href="#/agentes/propuestas">Agent proposals</a> the agents company proposes what is not a thesis: a new
+            asset, adjusting or retiring a condition, a callback or a feature, with its rationale, evidence and detail.
+            They are also approved or rejected with a reason, but <strong>approving only changes the status</strong>:
+            nothing is created or modified; implementing it (status <em>Implemented</em>) is still manual.
           </li>
         </ul>
       </Section>
