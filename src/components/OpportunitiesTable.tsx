@@ -42,12 +42,6 @@ export function OpportunitiesTable({ opportunities }: OpportunitiesTableProps) {
 
   return (
     <div className="table-wrap">
-      <p className="table-hint muted small">
-        {t(
-          'Toca una oportunidad para ver sus condiciones y su detalle.',
-          'Tap an opportunity to see its conditions and details.',
-        )}
-      </p>
       <table className="table table--cards">
         <thead>
           <tr>
