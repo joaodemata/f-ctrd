@@ -701,7 +701,10 @@ p {
   top: calc(100% + 8px);
   left: 0;
   z-index: 20;
-  width: 300px;
+  /* Secciones en columnas: el alto queda en el de la seccion mas larga */
+  width: min(960px, calc(100vw - 48px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -717,6 +720,26 @@ p {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
+}
+
+.nav-menu__sections {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+
+.nav-menu__section {
+  min-width: 0;
+}
+
+.nav-menu__section-title {
+  margin: 0;
+  padding: 8px 10px 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
 }
 
 .nav-menu__list {
@@ -1030,9 +1053,10 @@ a {
 [data-status='OPPORTUNITY-CANCELED'] {
   --tone: var(--status-canceled);
 }
-/* Revision de lo que crean los agentes, cola de tesis y corridas */
+/* Revision de lo que crean los agentes, cola de tesis, corridas y propuestas */
 [data-status='STATUS-PENDING-FOR-APPROVE'],
 [data-status='THESIS-PENDING'],
+[data-status='PROPOSAL-PENDING'],
 [data-status='NOTIFICATION-PENDING'],
 [data-status='RUN-NEEDS-INPUT'],
 [data-status='BACKTEST-QUEUED'] {
@@ -1041,17 +1065,20 @@ a {
 [data-status='STATUS-NOT-APPROVED'],
 [data-status='STATUS-DEAD'],
 [data-status='RUN-FAILED'],
+[data-status='PROPOSAL-REJECTED'],
 [data-status='BACKTEST-FAILED'],
 [data-status='NOTIFICATION-FAILED'] {
   --tone: var(--status-canceled);
 }
 [data-status='THESIS-PROCESSING'],
 [data-status='RUN-RUNNING'],
+[data-status='PROPOSAL-APPROVED'],
 [data-status='BACKTEST-RUNNING'] {
   --tone: var(--status-finished);
 }
 [data-status='THESIS-PROCESSED'],
 [data-status='RUN-SUCCESS'],
+[data-status='PROPOSAL-IMPLEMENTED'],
 [data-status='BACKTEST-SUCCESS'],
 [data-status='NOTIFICATION-SENT'] {
   --tone: var(--status-active);
@@ -1372,6 +1399,30 @@ a {
   white-space: nowrap;
 }
 
+/* Cabecera de la tabla de oportunidades: texto mas grande y claro, con icono por columna */
+.table--opportunities th {
+  font-size: 0.85rem;
+  color: color-mix(in srgb, var(--text) 85%, var(--muted));
+  letter-spacing: 0.01em;
+}
+
+.column-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.column-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1425,6 +1476,65 @@ a {
 .table__row[data-status]:hover,
 .table__row[data-status][data-expanded='true'] {
   background: color-mix(in srgb, var(--tone, transparent) 8%, var(--surface));
+}
+
+/* Filas que abren un detalle (OpportunitiesTable): toda la fila es clickeable */
+.table__row--expandable {
+  cursor: pointer;
+}
+
+.row-chevron {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s var(--ease);
+  flex: none;
+}
+
+[aria-expanded='true'] > .row-chevron {
+  transform: rotate(90deg);
+}
+
+.icon-button--expand {
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  color: var(--accent);
+}
+
+.icon-button--expand .row-chevron {
+  width: 14px;
+  height: 14px;
+}
+
+.conditions-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+
+.conditions-toggle:hover,
+.conditions-toggle[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.conditions-toggle__count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .table__detail > td {
@@ -1533,6 +1643,37 @@ a {
   overflow-wrap: anywhere;
 }
 
+/* Rol del agente que propuso una tesis o una propuesta */
+.role-badge {
+  display: inline-block;
+  margin: 0 6px 4px 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rationale {
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+.rationale summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.rationale p {
+  margin: 6px 0 0;
+}
+
+.run-review__comment {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
 /* En el listado de corridas la tesis completa va en el detalle */
 .thesis-text--clamp {
   display: -webkit-box;
@@ -1619,6 +1760,14 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.review-reject {
+  display: grid;
+  gap: 6px;
+  min-width: min(320px, 100%);
+  white-space: normal;
+  text-align: left;
 }
 
 .button--danger {
@@ -2480,7 +2629,26 @@ a {
 }
 
 /* Sin espacio para dos columnas: el calendario (barra) pasa arriba del listado */
+/* Pantallas donde el panel de administracion (960px desde el boton) no cabe: se ubica respecto a la barra superior
+   (sticky) y ocupa su ancho, para no salirse por la derecha */
+@media (max-width: 1240px) {
+  .nav-menu {
+    position: static;
+  }
+
+  .nav-menu__panel {
+    top: calc(100% + 4px);
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}
+
 @media (max-width: 1000px) {
+  .nav-menu__sections {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .dashboard__layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2656,6 +2824,10 @@ a {
     left: 16px;
     right: 16px;
     width: auto;
+  }
+
+  .nav-menu__sections {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dashboard,
