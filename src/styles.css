@@ -1591,6 +1591,15 @@ a {
   overflow-wrap: anywhere;
 }
 
+/* Pie del detalle de una oportunidad: id a la izquierda y compartir a la derecha */
+.detail__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
 /* Un usuario de la lista privada por linea; los ids no caben en columnas angostas */
 .record-access__user {
   display: block;
