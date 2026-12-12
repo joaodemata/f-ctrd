@@ -1,6 +1,7 @@
 import { conditionsAlwaysMet, type Opportunity, type RiskManagement } from '../models/opportunity';
 import { formatDateTime, formatPrice, formatProbability } from '../utils/format';
-import { RecordAccess } from './RecordAccess';
+import { opportunityShareText } from '../utils/opportunityText';
+import { ShareButton } from './ShareButton';
 import { StatusBadge } from './StatusBadge';
 import { t } from '../i18n/language';
 import { catalogLabel } from '../models/catalog';
@@ -71,7 +72,6 @@ export function OpportunityDetail({ opportunity }: { opportunity: Opportunity })
             <p>{opportunity.cancelReason}</p>
           </div>
         )}
-        <RecordAccess record={opportunity} />
       </div>
 
       <h4>
@@ -105,7 +105,10 @@ export function OpportunityDetail({ opportunity }: { opportunity: Opportunity })
           </ul>
         </>
       )}
-      <p className="tracking">ID {opportunity.id}</p>
+      <div className="detail__footer">
+        <span className="tracking">ID {opportunity.id}</span>
+        <ShareButton text={opportunityShareText(opportunity)} />
+      </div>
     </div>
   );
 }
