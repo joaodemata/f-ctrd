@@ -1,6 +1,7 @@
 import { useState, type ComponentType } from 'react';
 import { apiBaseUrl } from './api/config';
 import { Disclaimer } from './components/Disclaimer';
+import { AgentCompanyRunsPage } from './components/AgentCompanyRunsPage';
 import { AgentProposalsPage } from './components/AgentProposalsPage';
 import { AgentReviewPage } from './components/AgentReviewPage';
 import { AgentRunsPage } from './components/AgentRunsPage';
@@ -160,6 +161,18 @@ const ROUTES: readonly Route[] = [
     group: 'admin',
     section: 'agents',
     component: AgentProposalsPage,
+    superUser: true,
+  },
+  {
+    path: '/agentes/empresa',
+    label: { es: 'Empresa de agentes', en: 'Agents company' },
+    description: {
+      es: 'Memo semanal del CEO, ideas de los analistas y lo que se eligio',
+      en: 'Weekly CEO memo, analyst ideas and what was chosen',
+    },
+    group: 'admin',
+    section: 'agents',
+    component: AgentCompanyRunsPage,
     superUser: true,
   },
   { path: '/ayuda', label: { es: 'Ayuda', en: 'Help' }, component: HelpPage },
