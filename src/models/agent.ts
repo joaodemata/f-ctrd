@@ -29,7 +29,7 @@ export interface AgentThesis extends RecordOwner {
 
 // Un intento de un agente: su salida JSON y los problemas que encontraron las validaciones o el backend
 export interface AgentRunStep {
-  agent: string; // AgentName
+  agent: string; // AGENT_NAMES en las corridas de una tesis, AGENT_ROLES en las de la empresa
   attempt: number; // desde 1
   output: Record<string, unknown> | null; // {} si no fue un JSON valido
   problems: string[] | null; // [] si fue aceptada
@@ -84,7 +84,8 @@ export interface AgentRun extends RecordOwner {
 // Tesis que toma cada corrida, las mas antiguas sin importar quien las creo (AgentThesesPerRun en common/constants.go)
 export const AGENT_THESES_PER_RUN = 10;
 
-// Tesis que la empresa de agentes puede crear cada 7 dias (AgentThesesPerWeekByAgent)
+// Tesis que la empresa de agentes puede crear por semana (AgentThesesPerWeekByAgent). C-TRD las cuenta en una ventana de
+// 6 dias (AgentThesesQuotaWindow) para que cada corrida del jueves empiece con el cupo completo
 export const AGENT_THESES_PER_WEEK_BY_AGENT = 5;
 
 // Placeholder del codigo de un trigger que C-TRD reemplaza por el id del webhook (TriggerCodeWebhookPlaceholder)
@@ -123,7 +124,12 @@ export const AGENT_RUN_STATUSES: readonly StatusOption[] = [
   { tag: AgentRunStatusTag.Failed, label: { es: 'Fallida', en: 'Failed' } },
 ];
 
-// Agentes que registran pasos en una corrida (AgentRunStepFormat.agent)
+// Estados de una corrida de la empresa de agentes (tagStatus de ListAgentCompanyRunsFormat)
+export const AGENT_COMPANY_RUN_STATUSES: readonly StatusOption[] = AGENT_RUN_STATUSES.filter(
+  (status) => status.tag === AgentRunStatusTag.Success || status.tag === AgentRunStatusTag.Failed,
+);
+
+// Agentes que registran pasos en la corrida de una tesis (AgentRunStepFormat.agent)
 export const AGENT_NAMES: Readonly<Record<string, string>> = {
   CONDITION_DESIGNER: 'Condition Designer',
   TRIGGER_COMPOSER: 'Trigger Composer',
@@ -131,8 +137,9 @@ export const AGENT_NAMES: Readonly<Record<string, string>> = {
   FINANCIAL_JUDGE: 'Financial Judge',
 };
 
+// Nombre del agente de un paso: en las corridas de la empresa es un rol
 export function agentLabel(agent: string): string {
-  return AGENT_NAMES[agent] ?? agent;
+  return AGENT_NAMES[agent] ?? agentRoleLabel(agent);
 }
 
 // Decision del super usuario sobre lo que crea un agente (ReviewDecision* en format_validates)
@@ -201,6 +208,66 @@ export const AGENT_PROPOSAL_TYPES: readonly StatusOption[] = [
   { tag: AgentProposalTypeTag.Callback, label: { es: 'Callback nuevo', en: 'New callback' } },
   { tag: AgentProposalTypeTag.Feature, label: { es: 'Feature', en: 'Feature' } },
 ];
+
+// Tipo de las ideas que son una tesis (IdeaKindThesis en agents/company.go); el resto usa los AGENT_PROPOSAL_TYPE
+export const AGENT_IDEA_KIND_THESIS = 'THESIS';
+
+// Tipo de una idea en el idioma de la interfaz; uno desconocido se muestra tal cual
+export function agentIdeaKindLabel(kind: string): string {
+  if (kind === AGENT_IDEA_KIND_THESIS) return t('Tesis', 'Thesis');
+  const known = AGENT_PROPOSAL_TYPES.find((item) => item.tag === kind);
+  return known ? t(known.label) : kind;
+}
+
+// Confianza del analista en su idea (Confidence* en agents/company.go)
+export const AGENT_IDEA_CONFIDENCES: Readonly<Record<string, Localized>> = {
+  LOW: { es: 'Confianza baja', en: 'Low confidence' },
+  MEDIUM: { es: 'Confianza media', en: 'Medium confidence' },
+  HIGH: { es: 'Confianza alta', en: 'High confidence' },
+};
+
+export function agentIdeaConfidenceLabel(confidence: string): string {
+  const known = AGENT_IDEA_CONFIDENCES[confidence];
+  return known ? t(known) : confidence;
+}
+
+// Resumen de una idea de un analista; la completa (evidencia, payload) queda en la salida de su paso
+export interface AgentCompanyIdea {
+  ideaId: string; // <ROL>-<n>
+  role: string; // AgentRole
+  kind: string; // AGENT_IDEA_KIND_THESIS o un tag de AGENT_PROPOSAL_TYPE
+  title: string;
+  rationale: string;
+  confidence: string; // LOW, MEDIUM o HIGH
+}
+
+// Idea que el CEO descarto y por que
+export interface AgentCompanyDiscard {
+  ideaId: string;
+  reason: string;
+}
+
+// Espejo de models/agent_company_runs_model.go en C-TRD. Corrida semanal de la empresa de agentes (analistas y CEO): se
+// registra una sola vez, ya terminada, asi que nunca esta en ejecucion
+export interface AgentCompanyRun extends RecordOwner {
+  id: ObjectId;
+  // Catalogo AGENT_RUN_STATUS: solo RUN-SUCCESS o RUN-FAILED
+  idStatus: ObjectId;
+  tagStatus: string;
+  status: string;
+  memo: string; // vacio si la corrida fallo
+  ideas: AgentCompanyIdea[] | null;
+  discarded: AgentCompanyDiscard[] | null;
+  // Lo que se creo de verdad: C-TRD puede rechazar una tesis o propuesta del CEO (queda en errors)
+  idTheses: ObjectId[] | null;
+  idProposals: ObjectId[] | null;
+  errors: string[] | null; // una corrida exitosa tambien puede traer errores
+  steps: AgentRunStep[] | null;
+  startedAt: string;
+  finishedAt: string;
+  lastUpdatedAt: string;
+  createdDate: string;
+}
 
 // AGENT_PROPOSAL_STATUS (common/constants.go)
 export const AgentProposalStatusTag = {

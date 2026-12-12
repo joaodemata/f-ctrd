@@ -11,6 +11,7 @@ import {
   type Notification,
 } from '../models/notification';
 import { formatDateTime, formatRelativeTime } from '../utils/format';
+import { ClampedText } from './ClampedText';
 import { ErrorBanner } from './ErrorBanner';
 import { Pagination } from './Pagination';
 import { StatusBadge } from './StatusBadge';
@@ -225,7 +226,7 @@ export function NotificationsPage() {
                       return (
                         <tr key={item.id} className="table__row">
                           <td className="cell--main">
-                            <span className="notification-message">{item.message}</span>
+                            <ClampedText className="notification-message" text={item.message} />
                             {item.comment && <div className="muted small">{item.comment}</div>}
                           </td>
                           <td data-label={t('Usuario', 'User')}>

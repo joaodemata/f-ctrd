@@ -1,6 +1,6 @@
 import { api } from './client';
 import type { ApiResult } from './types';
-import type { AgentProposal, AgentRun, AgentThesis, ReviewDecision } from '../models/agent';
+import type { AgentCompanyRun, AgentProposal, AgentRun, AgentThesis, ReviewDecision } from '../models/agent';
 
 // Rutas de los agentes para el super usuario (routers/list_route.go y routers/operation_route.go). Las de la
 // corrida (/operation/agent/start_run y finish_run) son del usuario agente y el frontend no las usa
@@ -44,6 +44,28 @@ export interface ListAgentRunsData {
 
 export function listAgentRuns(params: ListAgentRunsParams, signal?: AbortSignal): Promise<ApiResult<ListAgentRunsData>> {
   return api.get<ListAgentRunsData>('/list/agent_runs', { query: { ...params }, signal });
+}
+
+// Query params de GET /list/agent_company_runs (PaginationFormat + ListAgentCompanyRunsFormat). C-TRD acepta startDate y
+// endDate pero los ignora
+export interface ListAgentCompanyRunsParams {
+  limit?: number; // 1 a 100
+  page?: number;
+  search?: string; // literal, solo busca en el memo
+  tagStatus?: string; // RUN-SUCCESS o RUN-FAILED
+}
+
+// Las mas recientes primero. `page` es el total de documentos que cumplen el filtro
+export interface ListAgentCompanyRunsData {
+  companyRuns: AgentCompanyRun[];
+  page: number;
+}
+
+export function listAgentCompanyRuns(
+  params: ListAgentCompanyRunsParams,
+  signal?: AbortSignal,
+): Promise<ApiResult<ListAgentCompanyRunsData>> {
+  return api.get<ListAgentCompanyRunsData>('/list/agent_company_runs', { query: { ...params }, signal });
 }
 
 // Body de POST /operation/create/agent_thesis (CreateAgentThesisFormat)

@@ -178,6 +178,9 @@ export function AgentProposalsPage() {
           <button type="button" className="button" onClick={list.refetch} disabled={list.isLoading || list.isRefreshing}>
             {list.isRefreshing ? t('Actualizando…', 'Refreshing…') : t('Actualizar', 'Refresh')}
           </button>
+          <a className="button" href="#/agentes/empresa">
+            {t('Empresa de agentes', 'Agents company')}
+          </a>
         </div>
       </div>
 

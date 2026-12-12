@@ -7,12 +7,11 @@ import {
   AGENT_RUN_STATUSES,
   AgentRunReviewEntity,
   ReviewDecision,
-  agentLabel,
   type AgentRun,
   type AgentRunReview,
-  type AgentRunStep,
 } from '../models/agent';
-import { formatDateTime, formatDuration, parseApiDate } from '../utils/format';
+import { formatDateTime } from '../utils/format';
+import { AgentStepItem, runDuration } from './AgentStepItem';
 import { CopyButton } from './CopyButton';
 import { ErrorBanner } from './ErrorBanner';
 import { Pagination } from './Pagination';
@@ -21,54 +20,6 @@ import { t } from '../i18n/language';
 
 const DEFAULT_LIMIT = 10;
 const COLUMN_COUNT = 7;
-
-// Duracion de la corrida; vacio mientras esta en ejecucion
-function runDuration(run: AgentRun): string {
-  const start = parseApiDate(run.startedAt);
-  const end = parseApiDate(run.finishedAt);
-  if (!start || !end) return '';
-  const minutes = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60_000));
-  return minutes === 0 ? t('menos de 1m', 'under 1m') : formatDuration(minutes);
-}
-
-function StepItem({ step }: { step: AgentRunStep }) {
-  const problems = step.problems ?? [];
-  const accepted = problems.length === 0;
-  const output = JSON.stringify(step.output ?? {}, null, 2);
-
-  return (
-    <li className="run-step" data-accepted={accepted}>
-      <div className="run-step__head">
-        <strong>{agentLabel(step.agent)}</strong>
-        <span className="muted small">
-          {t('Intento', 'Attempt')} {step.attempt} · {formatDateTime(step.createdAt)}
-        </span>
-        <span className={accepted ? 'run-step__result run-step__result--ok' : 'run-step__result'}>
-          {accepted
-            ? t('Aceptada', 'Accepted')
-            : t(
-                `${problems.length} problema${problems.length === 1 ? '' : 's'}`,
-                `${problems.length} problem${problems.length === 1 ? '' : 's'}`,
-              )}
-        </span>
-      </div>
-      {!accepted && (
-        <ul className="run-step__problems">
-          {problems.map((problem, index) => (
-            <li key={index}>{problem}</li>
-          ))}
-        </ul>
-      )}
-      <details className="run-step__output">
-        <summary>{t('Salida del agente', 'Agent output')}</summary>
-        <div className="copy-row">
-          <CopyButton text={output} />
-        </div>
-        <pre className="code-block">{output}</pre>
-      </details>
-    </li>
-  );
-}
 
 // Revision del super usuario de una condicion o del trigger de la corrida, con el motivo que leen los agentes
 function ReviewItem({ review }: { review: AgentRunReview }) {
@@ -182,7 +133,7 @@ function RunDetail({ run }: { run: AgentRun }) {
       ) : (
         <ol className="run-steps">
           {steps.map((step, index) => (
-            <StepItem key={index} step={step} />
+            <AgentStepItem key={index} step={step} />
           ))}
         </ol>
       )}
@@ -231,6 +182,9 @@ export function AgentRunsPage() {
           </button>
           <a className="button" href="#/agentes/tesis">
             {t('Ver tesis', 'See theses')}
+          </a>
+          <a className="button" href="#/agentes/empresa">
+            {t('Empresa de agentes', 'Agents company')}
           </a>
         </div>
       </div>

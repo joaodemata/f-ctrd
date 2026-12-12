@@ -505,11 +505,18 @@ export function HelpContentEs() {
           <li>
             En <a href="#/agentes/tesis">Tesis de agentes</a> agregas una tesis (asset, accion e idea en texto libre). La
             empresa de agentes tambien propone tesis, con el rol que la propuso y su motivo, hasta{' '}
-            {AGENT_THESES_PER_WEEK_BY_AGENT} cada 7 dias; el filtro <em>Origen</em> las separa de las tuyas. Todas forman
+            {AGENT_THESES_PER_WEEK_BY_AGENT} por semana; el filtro <em>Origen</em> las separa de las tuyas. Todas forman
             una sola cola: la mas antigua primero, sin prioridad por origen. Solo se pueden borrar las pendientes.
           </li>
           <li>
-            Cada jueves por la noche una corrida toma las {AGENT_THESES_PER_RUN} tesis pendientes mas antiguas; el resto
+            Cada jueves por la noche, antes de la cola, corre la empresa de agentes: tres analistas (macroeconomista, de
+            tendencias y financiero) proponen ideas y un CEO elige cuales pasan a ser tesis o propuestas, descarta el
+            resto con un motivo y escribe un memo. En <a href="#/agentes/empresa">Empresa de agentes</a> ves el memo, las
+            ideas y los errores de cada semana; el memo tambien llega como notificacion. Si la corrida falla no hay memo
+            y no se crea nada.
+          </li>
+          <li>
+            Despues la corrida toma las {AGENT_THESES_PER_RUN} tesis pendientes mas antiguas; el resto
             espera a la semana siguiente. Los agentes (Condition Designer, Trigger Composer y Pine Author) disenan las condiciones, el
             trigger y el codigo, y C-TRD valida cada salida. Si Claude no esta disponible, la tesis vuelve a la cola.
           </li>

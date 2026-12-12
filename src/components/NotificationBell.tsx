@@ -3,6 +3,7 @@ import { listMyNotifications } from '../api/notifications';
 import { useApiQuery } from '../hooks/useApiQuery';
 import type { User } from '../models/user';
 import { formatDateTime, formatRelativeTime, parseApiDate } from '../utils/format';
+import { ClampedText } from './ClampedText';
 import { ErrorBanner } from './ErrorBanner';
 import { t } from '../i18n/language';
 
@@ -157,7 +158,7 @@ export function NotificationBell({ user }: { user: User }) {
                 return (
                   <li key={item.id} className="bell__item" data-new={isNew}>
                     {isNew && <span className="bell__dot" aria-label={t('nueva', 'new')} />}
-                    <p className="bell__message">{item.message}</p>
+                    <ClampedText className="bell__message" text={item.message} />
                     <time className="muted small" dateTime={item.createdDate} title={formatDateTime(item.createdDate)}>
                       {formatRelativeTime(item.createdDate)}
                     </time>

@@ -607,8 +607,21 @@ p {
 /* Listado de notificaciones (NotificationsPage.tsx) */
 
 .notification-message {
+  margin: 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* Mensajes largos plegados (ClampedText.tsx) */
+.clamped-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.clamped-text__toggle {
+  align-self: flex-start;
 }
 
 .link-button {
@@ -1753,6 +1766,63 @@ a {
   white-space: pre-line;
   overflow-wrap: anywhere;
   color: var(--danger-text);
+}
+
+/* Corridas de la empresa de agentes (AgentCompanyRunsPage.tsx) */
+
+/* Ancho de lectura: el detalle ocupa toda la tabla */
+.company-memo {
+  margin: 0;
+  max-width: 80ch;
+}
+
+.company-errors {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.company-error-count {
+  color: var(--danger-text);
+}
+
+.company-ideas h5 {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+}
+
+.company-idea[data-decision='chosen'] {
+  border-left-color: var(--status-active);
+}
+
+.company-idea[data-decision='discarded'],
+.company-idea[data-decision='none'] {
+  border-left-color: var(--border);
+}
+
+.company-idea[data-decision='chosen'] .company-idea__decision {
+  color: var(--status-active);
+}
+
+.company-idea[data-decision='discarded'] .company-idea__decision {
+  color: var(--muted);
+}
+
+.company-idea__title {
+  overflow-wrap: anywhere;
+}
+
+.company-idea__text {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+}
+
+.company-steps summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.company-steps[open] > summary {
+  margin-bottom: 8px;
 }
 
 .review-buttons {

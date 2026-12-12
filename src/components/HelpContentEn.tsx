@@ -500,12 +500,18 @@ export function HelpContentEn() {
           <li>
             In <a href="#/agentes/tesis">Agent theses</a> you add a thesis (asset, action and an idea in free text). The
             agents company also proposes theses, with the role that proposed it and its rationale, up to{' '}
-            {AGENT_THESES_PER_WEEK_BY_AGENT} every 7 days; the <em>Origin</em> filter separates them from yours. They all
+            {AGENT_THESES_PER_WEEK_BY_AGENT} per week; the <em>Origin</em> filter separates them from yours. They all
             form a single queue: oldest first, with no priority by origin. Only pending ones can be deleted.
           </li>
           <li>
-            Every Thursday night a run takes the {AGENT_THESES_PER_RUN} oldest pending theses; the rest wait for the next
-            week. The agents
+            Every Thursday night, before the queue, the agents company runs: three analysts (macroeconomist, trend and
+            financial) propose ideas, and a CEO chooses which become theses or proposals, discards the rest with a reason
+            and writes a memo. In <a href="#/agentes/empresa">Agents company</a> you see the memo, the ideas and the
+            errors of each week; the memo also arrives as a notification. If the run fails there is no memo and nothing
+            is created.
+          </li>
+          <li>
+            Then the run takes the {AGENT_THESES_PER_RUN} oldest pending theses; the rest wait for the next week. The agents
             (Condition Designer, Trigger Composer and Pine Author) design the conditions, the trigger and the code, and
             C-TRD validates each output. If Claude is not available, the thesis goes back to the queue.
           </li>
