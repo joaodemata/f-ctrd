@@ -544,6 +544,7 @@ export function HelpContentEn() {
           <li>
             In <a href="#/agentes/propuestas">Agent proposals</a> the agents company proposes what is not a thesis: a new
             asset, adjusting or retiring a condition, a callback or a feature, with its rationale, evidence and detail.
+            Feature proposals explain what changes, the benefit and the work left after approving them.
             They are also approved or rejected with a reason, but <strong>approving only changes the status</strong>:
             nothing is created or modified; implementing it (status <em>Implemented</em>) is still manual.
           </li>

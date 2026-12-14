@@ -209,6 +209,51 @@ export const AGENT_PROPOSAL_TYPES: readonly StatusOption[] = [
   { tag: AgentProposalTypeTag.Feature, label: { es: 'Feature', en: 'Feature' } },
 ];
 
+// Valor nuevo que una propuesta FEATURE pide permitir en el parametro de una API
+export interface AgentFeatureValue {
+  value: string; // ej: T10Y2Y
+  meaning: string; // que mide y como leerlo
+}
+
+// Payload de una propuesta FEATURE (validateFeaturePayload en agents/company_gates.go). Los campos que faltan quedan
+// vacios: las propuestas viejas solo traen description y C-TRD no valida technicalNotes
+export interface AgentFeaturePayload {
+  description: string; // que cambia
+  benefit: string; // que se podra hacer que hoy no se puede
+  work: string; // que hay que hacer despues de aprobarla
+  technicalNotes: string;
+  // Solo cuando pide valores nuevos en el parametro de una API
+  api: string; // tag de la API
+  parameter: string;
+  values: AgentFeatureValue[];
+}
+
+// Payload de una propuesta FEATURE, null si es de otro tipo o no trae description (se muestra solo el JSON)
+export function agentFeaturePayload(proposal: AgentProposal): AgentFeaturePayload | null {
+  const payload = proposal.payload;
+  if (proposal.tagType !== AgentProposalTypeTag.Feature || !payload) return null;
+
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+  const description = text(payload.description);
+  if (!description) return null;
+
+  const values = Array.isArray(payload.values) ? (payload.values as unknown[]) : [];
+  return {
+    description,
+    benefit: text(payload.benefit),
+    work: text(payload.work),
+    technicalNotes: text(payload.technicalNotes),
+    api: text(payload.api),
+    parameter: text(payload.parameter),
+    values: values
+      .map((item) => {
+        const fields = (item ?? {}) as Record<string, unknown>;
+        return { value: text(fields.value), meaning: text(fields.meaning) };
+      })
+      .filter((item) => item.value),
+  };
+}
+
 // Tipo de las ideas que son una tesis (IdeaKindThesis en agents/company.go); el resto usa los AGENT_PROPOSAL_TYPE
 export const AGENT_IDEA_KIND_THESIS = 'THESIS';
 
