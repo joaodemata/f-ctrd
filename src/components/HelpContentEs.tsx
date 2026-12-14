@@ -549,7 +549,8 @@ export function HelpContentEs() {
           <li>
             En <a href="#/agentes/propuestas">Propuestas de agentes</a> la empresa de agentes propone lo que no es una
             tesis: un asset nuevo, ajustar o retirar una condicion, un callback o una feature, con su motivo, evidencia y
-            detalle. Tambien se aprueban o se rechazan con motivo, pero <strong>aprobar solo cambia el estado</strong>: no
+            detalle. Las de tipo feature explican que cambia, para que sirve y que hay que hacer despues de aprobarlas.
+            Tambien se aprueban o se rechazan con motivo, pero <strong>aprobar solo cambia el estado</strong>: no
             se crea ni se modifica nada; implementarla (estado <em>Implementada</em>) sigue siendo manual.
           </li>
         </ul>

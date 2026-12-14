@@ -8,7 +8,9 @@ import {
   AGENT_PROPOSAL_TYPES,
   AgentProposalStatusTag,
   ReviewDecision,
+  agentFeaturePayload,
   agentRoleLabel,
+  type AgentFeaturePayload,
   type AgentProposal,
 } from '../models/agent';
 import { formatDateTime } from '../utils/format';
@@ -33,13 +35,72 @@ function proposalTypeLabel(proposal: AgentProposal): string {
   return known ? t(known.label) : proposal.type || proposal.tagType;
 }
 
+// Payload de una propuesta FEATURE en texto: que cambia, para que sirve y que hay que hacer. Lo escribe un agente que
+// lee la web, por eso se muestra solo como texto plano
+function FeatureDetail({ feature }: { feature: AgentFeaturePayload }) {
+  return (
+    <>
+      <div className="detail__grid">
+        <div>
+          <h4>{t('Que cambia', 'What changes')}</h4>
+          <p className="thesis-text">{feature.description}</p>
+        </div>
+        {feature.benefit && (
+          <div>
+            <h4>{t('Beneficio', 'Benefit')}</h4>
+            <p className="thesis-text">{feature.benefit}</p>
+          </div>
+        )}
+        {feature.work && (
+          <div>
+            <h4>{t('Trabajo despues de aprobarla', 'Work after approving it')}</h4>
+            <p className="thesis-text">{feature.work}</p>
+          </div>
+        )}
+      </div>
+
+      {feature.values.length > 0 && (
+        <div>
+          <h4>
+            {t('Valores nuevos', 'New values')} ({feature.values.length})
+          </h4>
+          <p className="muted small">
+            {t('API', 'API')} <code>{feature.api || '—'}</code> · {t('parametro', 'parameter')}{' '}
+            <code>{feature.parameter || '—'}</code>
+          </p>
+          <dl className="kv kv--wide">
+            {feature.values.map((item, index) => (
+              <Fragment key={index}>
+                <dt>
+                  <code>{item.value}</code>
+                </dt>
+                <dd className="thesis-text">{item.meaning || '—'}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </div>
+      )}
+
+      {feature.technicalNotes && (
+        <div>
+          <h4>{t('Notas tecnicas', 'Technical notes')}</h4>
+          <p className="thesis-text">{feature.technicalNotes}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
 function ProposalDetail({ proposal }: { proposal: AgentProposal }) {
   const evidence = proposal.evidence ?? [];
   const payload = proposal.payload && Object.keys(proposal.payload).length > 0 ? proposal.payload : null;
+  const feature = agentFeaturePayload(proposal);
   const payloadText = payload ? JSON.stringify(payload, null, 2) : '';
 
   return (
     <div className="detail">
+      {feature && <FeatureDetail feature={feature} />}
+
       <div className="detail__grid">
         <div>
           <h4>{t('Por que se propone', 'Why it is proposed')}</h4>
@@ -90,16 +151,28 @@ function ProposalDetail({ proposal }: { proposal: AgentProposal }) {
         </ul>
       )}
 
-      <h4>{t('Detalle (payload)', 'Detail (payload)')}</h4>
-      {payload ? (
-        <>
+      {feature ? (
+        <details className="rationale">
+          <summary>{t('Detalle original (payload)', 'Original detail (payload)')}</summary>
           <div className="copy-row">
             <CopyButton text={payloadText} />
           </div>
           <pre className="code-block">{payloadText}</pre>
-        </>
+        </details>
       ) : (
-        <p className="muted">{t('Sin detalle.', 'No detail.')}</p>
+        <>
+          <h4>{t('Detalle (payload)', 'Detail (payload)')}</h4>
+          {payload ? (
+            <>
+              <div className="copy-row">
+                <CopyButton text={payloadText} />
+              </div>
+              <pre className="code-block">{payloadText}</pre>
+            </>
+          ) : (
+            <p className="muted">{t('Sin detalle.', 'No detail.')}</p>
+          )}
+        </>
       )}
 
       {proposal.spec && (
