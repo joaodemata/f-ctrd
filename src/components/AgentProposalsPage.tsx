@@ -14,6 +14,7 @@ import {
   type AgentProposal,
 } from '../models/agent';
 import { formatDateTime } from '../utils/format';
+import { proposalMarkdown } from '../utils/proposalText';
 import { CopyButton } from './CopyButton';
 import { ErrorBanner } from './ErrorBanner';
 import { Pagination } from './Pagination';
@@ -99,6 +100,20 @@ function ProposalDetail({ proposal }: { proposal: AgentProposal }) {
 
   return (
     <div className="detail">
+      <div className="copy-row">
+        <CopyButton
+          text={proposalMarkdown(proposal)}
+          label={t('Copiar propuesta', 'Copy proposal')}
+          copiedLabel={t('Propuesta copiada', 'Proposal copied')}
+        />
+        <span className="muted small">
+          {t(
+            'En Markdown, para pegarla en Claude o en otro sistema.',
+            'As Markdown, to paste it into Claude or another system.',
+          )}
+        </span>
+      </div>
+
       {feature && <FeatureDetail feature={feature} />}
 
       <div className="detail__grid">
