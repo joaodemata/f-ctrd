@@ -152,6 +152,21 @@ export interface BacktestRun extends RecordOwner {
   createdDate: string;
 }
 
+// Vela de GET /list/backtest_run_bars: las mismas que uso la corrida, en orden ascendente. time es la apertura en
+// segundos UNIX UTC (no ISO, a diferencia del resto de las fechas)
+export interface BacktestBar {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number; // 0 si el CSV no trae volumen
+}
+
+export interface BacktestRunBarsData {
+  bars: BacktestBar[] | null;
+}
+
 // Limites de C-TRD (common/constants.go y CreateBacktestRunsFormat)
 export const BACKTEST_DATASET_MAX_BYTES = 20 << 20;
 export const BACKTEST_DATASET_EXTENSION = '.csv';

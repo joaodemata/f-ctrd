@@ -1,6 +1,14 @@
 import { api } from './client';
 import type { ApiResult } from './types';
-import type { BacktestConditionSource, BacktestDataset, BacktestGap, BacktestRun } from '../models/backtest';
+import type {
+  BacktestConditionSource,
+  BacktestDataset,
+  BacktestGap,
+  BacktestRun,
+  BacktestRunBarsData,
+} from '../models/backtest';
+import { mockBacktestBars } from './config';
+import { mockBacktestRunBars } from './mocks/backtestBars';
 
 // Rutas de backtesting del super usuario (routers/list_route.go y routers/operation_route.go). Las corridas quedan en
 // cola y las ejecuta el binario cmd/backtester (cron del host, cada minuto), nunca el servidor
@@ -55,6 +63,13 @@ export function listBacktestRuns(
 // GET /list/backtest_run: una corrida con todas sus operaciones. No existe: DVLIS016
 export function getBacktestRun(idRun: string, signal?: AbortSignal): Promise<ApiResult<BacktestRun>> {
   return api.get<BacktestRun>('/list/backtest_run', { query: { idRun }, signal });
+}
+
+// GET /list/backtest_run_bars: las velas que uso la corrida, para el grafico. Recibe la corrida entera porque, con
+// VITE_MOCK_BACKTEST_BARS=true, las velas se simulan a partir de sus trades (la ruta todavia no existe en C-TRD)
+export function getBacktestRunBars(run: BacktestRun, signal?: AbortSignal): Promise<ApiResult<BacktestRunBarsData>> {
+  if (mockBacktestBars) return Promise.resolve(mockBacktestRunBars(run));
+  return api.get<BacktestRunBarsData>('/list/backtest_run_bars', { query: { idRun: run.id }, signal });
 }
 
 export interface UploadBacktestDatasetInput {
