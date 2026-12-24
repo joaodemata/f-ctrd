@@ -20,7 +20,7 @@ const UPLOAD_TIMEOUT_MS = 170_000;
 export interface ListBacktestDatasetsParams {
   limit?: number; // 1 a 100
   page?: number;
-  search?: string; // literal (tag y nombre del asset, tags de las senales)
+  search?: string; // literal (tag y nombre del asset)
   idAsset?: string;
 }
 
@@ -86,7 +86,6 @@ export interface UploadBacktestDatasetData {
   firstBarAt: string;
   lastBarAt: string;
   gaps: BacktestGap[] | null;
-  signalTags: string[] | null;
 }
 
 // POST /operation/backtest/upload_dataset (multipart): crea o reemplaza el dataset del asset y la temporalidad
@@ -106,8 +105,8 @@ export function uploadBacktestDataset(
 }
 
 // Body de POST /operation/backtest/create_runs (CreateBacktestRunsFormat). Una corrida por trigger sobre el archivo
-// actual del dataset. Los triggers deben ser del asset y la temporalidad del dataset, tener su columna CTRD_SIGNAL_ en
-// el CSV y accion BUY o SELL; si no, DVOPR074 con un problema por trigger en ApiError.details
+// actual del dataset. Los triggers deben ser del asset y la temporalidad del dataset, tener pine_code (sus senales salen
+// de ejecutarlo sobre las velas) y accion BUY o SELL; si no, DVOPR074 con un problema por trigger en ApiError.details
 export interface CreateBacktestRunsBody {
   idDataset: string;
   idTriggers: string[]; // 1 a 25, sin repetir
