@@ -7,7 +7,6 @@ import type { Asset } from '../models/asset';
 import {
   BACKTEST_DATASET_EXTENSION,
   BACKTEST_DATASET_MAX_BYTES,
-  BACKTEST_SIGNAL_COLUMN_PREFIX,
   type BacktestDataset,
 } from '../models/backtest';
 import { CatalogType, TIMEFRAME_MINUTES, type Catalog } from '../models/catalog';
@@ -22,7 +21,7 @@ import { Pagination } from './Pagination';
 import { t } from '../i18n/language';
 
 const DEFAULT_LIMIT = 10;
-const COLUMN_COUNT = 7;
+const COLUMN_COUNT = 6;
 
 interface FieldErrors {
   idAsset?: string;
@@ -44,28 +43,6 @@ function validateFile(file: File | null): string | undefined {
   return undefined;
 }
 
-function SignalTags({ tags }: { tags: string[] }) {
-  if (tags.length === 0) {
-    return (
-      <span className="muted">
-        {t(
-          `Sin columnas ${BACKTEST_SIGNAL_COLUMN_PREFIX}: ningun trigger se puede simular.`,
-          `No ${BACKTEST_SIGNAL_COLUMN_PREFIX} columns: no trigger can be simulated.`,
-        )}
-      </span>
-    );
-  }
-  return (
-    <span className="tag-list">
-      {tags.map((tag) => (
-        <code key={tag} className="small">
-          {tag}
-        </code>
-      ))}
-    </span>
-  );
-}
-
 interface UploadFormProps {
   onUploaded: (summary: UploadSummary) => void;
 }
@@ -74,7 +51,6 @@ interface UploadSummary {
   asset: string;
   timeframe: string;
   rowCount: number;
-  signalTags: string[];
   gaps: number;
 }
 
@@ -112,7 +88,6 @@ function UploadForm({ onUploaded }: UploadFormProps) {
         asset: asset.tag,
         timeframe: timeframe.name,
         rowCount: result.data.rowCount,
-        signalTags: result.data.signalTags ?? [],
         gaps: result.data.gaps?.length ?? 0,
       });
     }
@@ -169,8 +144,8 @@ function UploadForm({ onUploaded }: UploadFormProps) {
         required
         error={fieldError('file')}
         hint={t(
-          `En TradingView: poner los indicadores de los triggers en un grafico, cargar la historia y usar Export chart data con hora UNIX timestamp. Maximo ${formatBytes(BACKTEST_DATASET_MAX_BYTES)}.`,
-          `In TradingView: add the triggers' indicators to one chart, load the history and use Export chart data with UNIX timestamp time. Maximum ${formatBytes(BACKTEST_DATASET_MAX_BYTES)}.`,
+          `En TradingView: abrir el grafico del asset en esta temporalidad, cargar la historia y usar Export chart data con hora UNIX timestamp. Solo se usan las velas (time, OHLC y Volume opcional), no hace falta agregar indicadores. Maximo ${formatBytes(BACKTEST_DATASET_MAX_BYTES)}.`,
+          `In TradingView: open the asset's chart in this timeframe, load the history and use Export chart data with UNIX timestamp time. Only the candles are used (time, OHLC and optional Volume), no indicators needed. Maximum ${formatBytes(BACKTEST_DATASET_MAX_BYTES)}.`,
         )}
       >
         <input
@@ -223,10 +198,6 @@ function DatasetDetail({ dataset }: { dataset: BacktestDataset }) {
             <dt>{t('Subido', 'Uploaded')}</dt>
             <dd>{formatDateTime(dataset.lastUpdatedAt)}</dd>
           </dl>
-        </div>
-        <div>
-          <h4>{t('Senales de triggers', 'Trigger signals')}</h4>
-          <SignalTags tags={dataset.signalTags ?? []} />
         </div>
         <div>
           <h4>{t('Huecos entre velas', 'Gaps between candles')}</h4>
@@ -291,8 +262,8 @@ export function BacktestDatasetsPage() {
           <h1>{t('Datasets de backtest', 'Backtest datasets')}</h1>
           <p className="muted small">
             {t(
-              `Velas exportadas de TradingView con las columnas ${BACKTEST_SIGNAL_COLUMN_PREFIX}, CTRD_SL_ y CTRD_TP_ de cada trigger. Los triggers se simulan sobre el dataset de su asset y temporalidad.`,
-              `Candles exported from TradingView with the ${BACKTEST_SIGNAL_COLUMN_PREFIX}, CTRD_SL_ and CTRD_TP_ columns of each trigger. Triggers are simulated on the dataset of their asset and timeframe.`,
+              'Velas exportadas de TradingView. Cada trigger se simula ejecutando su codigo Pine sobre el dataset de su asset y temporalidad: sus alert() dan las senales, el stop loss y el take profit.',
+              'Candles exported from TradingView. Each trigger is simulated by running its Pine code on the dataset of its asset and timeframe: its alert() calls give the signals, stop loss and take profit.',
             )}
           </p>
         </div>
@@ -316,10 +287,6 @@ export function BacktestDatasetsPage() {
             <dd>{uploaded.rowCount}</dd>
             <dt>{t('Huecos', 'Gaps')}</dt>
             <dd>{uploaded.gaps}</dd>
-            <dt>{t('Senales', 'Signals')}</dt>
-            <dd>
-              <SignalTags tags={uploaded.signalTags} />
-            </dd>
           </dl>
         </section>
       )}
@@ -329,7 +296,7 @@ export function BacktestDatasetsPage() {
           <span>{t('Buscar', 'Search')}</span>
           <input
             type="search"
-            placeholder={t('Asset o tag de trigger', 'Asset or trigger tag')}
+            placeholder={t('Tag o nombre del asset', 'Asset tag or name')}
             value={search}
             maxLength={100}
             onChange={(event) => {
@@ -366,14 +333,12 @@ export function BacktestDatasetsPage() {
                       <th scope="col" className="num">
                         {t('Velas', 'Candles')}
                       </th>
-                      <th scope="col">{t('Triggers', 'Triggers')}</th>
                       <th scope="col">{t('Actualizado', 'Updated')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {list.data.datasets.map((dataset) => {
                       const expanded = expandedId === dataset.id;
-                      const tags = dataset.signalTags ?? [];
                       return (
                         <Fragment key={dataset.id}>
                           <tr className="table__row" data-expanded={expanded}>
@@ -399,15 +364,6 @@ export function BacktestDatasetsPage() {
                             </td>
                             <td data-label={t('Velas', 'Candles')} className="num">
                               {dataset.rowCount}
-                            </td>
-                            <td data-label={t('Triggers', 'Triggers')}>
-                              {tags.length === 0 ? (
-                                <span className="muted">—</span>
-                              ) : (
-                                <span title={tags.join(', ')}>
-                                  {tags.length} {tags.length === 1 ? t('senal', 'signal') : t('senales', 'signals')}
-                                </span>
-                              )}
                             </td>
                             <td data-label={t('Actualizado', 'Updated')}>{formatDateTime(dataset.lastUpdatedAt)}</td>
                           </tr>
