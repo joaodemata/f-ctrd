@@ -12,8 +12,9 @@ export interface BacktestGap {
   missingBars: number;
 }
 
-// CSV "Export chart data" de TradingView de un asset y una temporalidad. Hay uno por asset y temporalidad: subir otro
-// reemplaza el archivo, pero el anterior queda guardado por su SHA-256 para las corridas viejas
+// CSV "Export chart data" de TradingView de un asset y una temporalidad: solo aporta las velas, las senales de cada
+// trigger salen de ejecutar su pine_code sobre ellas. Hay uno por asset y temporalidad: subir otro reemplaza el
+// archivo, pero el anterior queda guardado por su SHA-256 para las corridas viejas
 export interface BacktestDataset extends RecordOwner {
   id: ObjectId;
   idAsset: ObjectId;
@@ -30,8 +31,6 @@ export interface BacktestDataset extends RecordOwner {
   lastBarAt: string;
   allowSessionGaps: boolean;
   gaps: BacktestGap[] | null;
-  // Tags (en mayusculas) de los triggers con columnas CTRD_SIGNAL_<tag> en el CSV
-  signalTags: string[] | null;
   lastUpdatedAt: string;
   createdDate: string;
 }
@@ -172,8 +171,6 @@ export const BACKTEST_DATASET_MAX_BYTES = 20 << 20;
 export const BACKTEST_DATASET_EXTENSION = '.csv';
 export const BACKTEST_MAX_TRIGGERS_PER_REQUEST = 25;
 export const BACKTEST_MAX_COST_BPS = 500;
-// Prefijo de las columnas del CSV con la senal de cada trigger (BacktestSignalColumnPrefix)
-export const BACKTEST_SIGNAL_COLUMN_PREFIX = 'CTRD_SIGNAL_';
 // Acciones que se pueden simular (ActionTagBuy / ActionTagSell)
 export const BACKTEST_ACTION_TAGS: readonly string[] = ['BUY', 'SELL'];
 
@@ -276,8 +273,8 @@ export const BACKTEST_EXIT_REASONS: Readonly<Record<string, { label: Localized; 
   CANCELED: {
     label: { es: 'Cancelada', en: 'Canceled' },
     hint: {
-      es: 'Toco el stop loss o el take profit mientras esperaba las condiciones: sin operacion',
-      en: 'Hit the stop loss or take profit while waiting for the conditions: no trade',
+      es: 'Cancelada por el trigger: toco el stop loss o el take profit, o llego una alerta con idCancel, mientras esperaba las condiciones (sin operacion); o llego una alerta con idCancel con la operacion abierta (se cierra al cierre de esa vela)',
+      en: 'Canceled by the trigger: hit the stop loss or take profit, or an alert with idCancel arrived, while waiting for the conditions (no trade); or an alert with idCancel arrived with the trade open (closed at that candle\'s close)',
     },
   },
   NOT_ACTIVATED: {
