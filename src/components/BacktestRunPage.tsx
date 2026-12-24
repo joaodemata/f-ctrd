@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { getBacktestRun } from '../api/backtests';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { getBacktestRun, getBacktestRunBars } from '../api/backtests';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { useHashParams } from '../hooks/useHashRoute';
 import {
@@ -7,11 +7,13 @@ import {
   BACKTEST_EXIT_REASONS,
   BACKTEST_STATE_SOURCE_LABELS,
   BACKTEST_VARIANT_LABELS,
+  BacktestRunStatusTag,
   BacktestVariant,
   conditionSourceLabel,
   isBacktestRunPending,
   type BacktestConditionState,
   type BacktestMetrics,
+  type BacktestResults,
   type BacktestRun,
   type BacktestRunCondition,
   type BacktestTrade,
@@ -25,6 +27,7 @@ import {
   formatSignedPercentUnits,
   pnlTone,
 } from '../utils/format';
+import { tradesOfVariant, type IndexedTrade } from '../utils/backtestChart';
 import { BacktestEquityChart } from './BacktestEquityChart';
 import { backtestRunDuration } from './BacktestRunsPage';
 import { CopyButton } from './CopyButton';
@@ -33,7 +36,11 @@ import { Pagination } from './Pagination';
 import { StatusBadge } from './StatusBadge';
 import { t } from '../i18n/language';
 
-const PENDING_POLL_MS = 15_000;
+// lightweight-charts solo hace falta en esta pagina del super usuario: va en su propio chunk
+const BacktestCandleChart = lazy(() => import('./BacktestCandleChart').then((module) => ({ default: module.BacktestCandleChart })));
+
+const PENDING_POLL_MS = 10_000;
+const VARIANTS: readonly BacktestVariant[] = [BacktestVariant.TriggerOnly, BacktestVariant.WithConditions];
 const TRADES_LIMIT = 25;
 
 type Tone = 'up' | 'down' | undefined;
@@ -101,48 +108,97 @@ function metricRows(): MetricRow[] {
   ];
 }
 
-function MetricsTable({ run }: { run: BacktestRun }) {
-  const results = run.results!;
+const metricsOf = (results: BacktestResults, variant: BacktestVariant): BacktestMetrics =>
+  variant === BacktestVariant.TriggerOnly ? results.triggerOnly : results.withConditions;
+
+// Tarjetas de la variante elegida, con el valor de la otra en chico para comparar (sin condiciones son iguales y no se
+// muestra). Primero los resultados, despues las cuentas de senales
+function MetricCards({ results, variant, compare }: { results: BacktestResults; variant: BacktestVariant; compare: boolean }) {
   const rows = metricRows();
-  const variants: { key: BacktestVariant; metrics: BacktestMetrics }[] = [
-    { key: BacktestVariant.TriggerOnly, metrics: results.triggerOnly },
-    { key: BacktestVariant.WithConditions, metrics: results.withConditions },
+  const resultsStart = rows.findIndex((row) => row.group === t('Resultados', 'Results'));
+  const groups = [
+    { title: t('Resultados', 'Results'), rows: rows.slice(resultsStart) },
+    { title: t('Senales', 'Signals'), rows: rows.slice(0, resultsStart) },
   ];
+  const metrics = metricsOf(results, variant);
+  const other = VARIANTS.find((item) => item !== variant)!;
+  const otherMetrics = metricsOf(results, other);
   return (
-    <div className="table-wrap">
-      <table className="table metrics-table">
-        <thead>
-          <tr>
-            <th scope="col">{t('Metrica', 'Metric')}</th>
-            {variants.map((variant) => (
-              <th key={variant.key} scope="col" className="num">
-                <span className="equity-chart__key" data-variant={variant.key}>
-                  <span className="equity-chart__swatch" aria-hidden="true" />
-                  {t(BACKTEST_VARIANT_LABELS[variant.key])}
-                </span>
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.label} data-group={row.group ? 'start' : undefined}>
-              <th scope="row">
-                {row.label}
-                {row.hint && <div className="muted small">{row.hint}</div>}
-              </th>
-              {variants.map((variant) => (
-                <td key={variant.key} className="num">
-                  <span className="pnl" data-tone={row.tone?.(variant.metrics)}>
-                    {row.value(variant.metrics)}
+    <>
+      {groups.map((group) => (
+        <div key={group.title} className="metric-group">
+          <h3>{group.title}</h3>
+          <div className="metric-cards">
+            {group.rows.map((row) => (
+              <div key={row.label} className="metric-card" title={row.hint}>
+                <span className="metric-card__label">{row.label}</span>
+                <strong className="metric-card__value pnl" data-tone={row.tone?.(metrics)}>
+                  {row.value(metrics)}
+                </strong>
+                {compare && (
+                  <span className="metric-card__compare small" data-variant={other}>
+                    <span className="equity-chart__swatch" aria-hidden="true" />
+                    {t(BACKTEST_VARIANT_LABELS[other])}: {row.value(otherMetrics)}
                   </span>
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                )}
+                {row.hint && <span className="metric-card__hint small">{row.hint}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function VariantToggle({ variant, onChange }: { variant: BacktestVariant; onChange: (variant: BacktestVariant) => void }) {
+  return (
+    <div className="segmented variant-toggle" role="group" aria-label={t('Variante', 'Variant')}>
+      {VARIANTS.map((item) => (
+        <button key={item} type="button" data-variant={item} aria-pressed={variant === item} onClick={() => onChange(item)}>
+          {t(BACKTEST_VARIANT_LABELS[item])}
+        </button>
+      ))}
     </div>
+  );
+}
+
+// Velas de la corrida con los trades de la variante. Se piden una vez, cuando la corrida ya tiene resultados
+function ChartSection({
+  run,
+  trades,
+  selectedKey,
+  onSelect,
+}: {
+  run: BacktestRun;
+  trades: readonly IndexedTrade[];
+  selectedKey: number | null;
+  onSelect: (key: number) => void;
+}) {
+  const query = useApiQuery((signal) => getBacktestRunBars(run, signal), [run.id]);
+  const bars = query.data?.bars ?? null;
+  if (query.isLoading) return <p className="empty">{t('Cargando velas…', 'Loading candles…')}</p>;
+  if (query.error && !query.data) return <ErrorBanner error={query.error} onRetry={query.refetch} />;
+  if (!bars || bars.length === 0) {
+    return <p className="empty">{t('La corrida no tiene velas para graficar.', 'The run has no candles to chart.')}</p>;
+  }
+  return (
+    <>
+      {trades.length === 0 && (
+        <p className="muted small">{t('Esta variante no tiene operaciones.', 'This variant has no trades.')}</p>
+      )}
+      <Suspense fallback={<p className="empty">{t('Cargando grafico…', 'Loading chart…')}</p>}>
+        <BacktestCandleChart
+        bars={bars}
+        trades={trades}
+        tagAction={run.tagAction}
+        tagCandlestickTimeframe={run.tagCandlestickTimeframe}
+        maxCandlestickQty={run.maxCandlestickQty}
+        selectedKey={selectedKey}
+        onSelect={onSelect}
+        />
+      </Suspense>
+    </>
   );
 }
 
@@ -239,37 +295,34 @@ function ConditionStates({ states, run }: { states: BacktestConditionState[]; ru
   );
 }
 
-function TradesSection({ run }: { run: BacktestRun }) {
-  const [variant, setVariant] = useState<BacktestVariant>(BacktestVariant.TriggerOnly);
+interface TradesSectionProps {
+  run: BacktestRun;
+  trades: readonly IndexedTrade[];
+  selectedKey: number | null;
+  onSelect: (key: number) => void;
+}
+
+function TradesSection({ run, trades: variantTrades, selectedKey, onSelect }: TradesSectionProps) {
   const [exit, setExit] = useState('');
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(TRADES_LIMIT);
   const hasConditions = (run.conditions ?? []).length > 0;
 
-  const trades = useMemo(
-    () => (run.trades ?? []).filter((trade) => trade.variant === variant && (!exit || trade.exitReason === exit)),
-    [run.trades, variant, exit],
-  );
+  const trades = useMemo(() => variantTrades.filter((item) => !exit || item.trade.exitReason === exit), [variantTrades, exit]);
   const visible = trades.slice((page - 1) * limit, page * limit);
 
-  const changeVariant = (next: BacktestVariant) => {
-    setVariant(next);
-    setPage(1);
-  };
+  // Al cambiar de variante vuelve a la primera pagina
+  useEffect(() => setPage(1), [variantTrades]);
+
+  // Seleccion desde el grafico: abre la pagina donde esta la fila
+  useEffect(() => {
+    const index = trades.findIndex((item) => item.key === selectedKey);
+    if (index >= 0) setPage(Math.floor(index / limit) + 1);
+  }, [selectedKey, trades, limit]);
 
   return (
     <>
       <div className="filters">
-        <div className="field">
-          <span>{t('Variante', 'Variant')}</span>
-          <div className="segmented" role="group">
-            {[BacktestVariant.TriggerOnly, BacktestVariant.WithConditions].map((item) => (
-              <button key={item} type="button" data-variant={item} aria-pressed={variant === item} onClick={() => changeVariant(item)}>
-                {t(BACKTEST_VARIANT_LABELS[item])}
-              </button>
-            ))}
-          </div>
-        </div>
         <label className="field">
           <span>{t('Salida', 'Exit')}</span>
           <select
@@ -294,30 +347,41 @@ function TradesSection({ run }: { run: BacktestRun }) {
       ) : (
         <>
           <div className="table-wrap">
-            <table className="table table--cards">
+            <table className="table table--cards trades-table">
               <thead>
                 <tr>
                   <th scope="col">{t('Senal', 'Signal')}</th>
                   <th scope="col">{t('Entrada', 'Entry')}</th>
                   <th scope="col">{t('Salida', 'Exit')}</th>
+                  <th scope="col">{t('Motivo', 'Reason')}</th>
                   <th scope="col" className="num">
-                    SL / TP
+                    {t('Precio entrada', 'Entry price')}
+                  </th>
+                  <th scope="col" className="num">
+                    {t('Precio salida', 'Exit price')}
+                  </th>
+                  <th scope="col" className="num">
+                    R
+                  </th>
+                  <th scope="col" className="num">
+                    {t('Retorno', 'Return')}
                   </th>
                   <th scope="col" className="num">
                     {t('Velas', 'Candles')}
-                  </th>
-                  <th scope="col" className="num">
-                    {t('Resultado', 'Result')}
-                  </th>
-                  <th scope="col" className="num">
-                    MAE / MFE
                   </th>
                   {hasConditions && <th scope="col">{t('Condiciones', 'Conditions')}</th>}
                 </tr>
               </thead>
               <tbody>
-                {visible.map((trade, index) => (
-                  <TradeRow key={`${trade.signalAt}-${index}`} trade={trade} run={run} hasConditions={hasConditions} />
+                {visible.map((item) => (
+                  <TradeRow
+                    key={item.key}
+                    trade={item.trade}
+                    run={run}
+                    hasConditions={hasConditions}
+                    selected={item.key === selectedKey}
+                    onSelect={() => onSelect(item.key)}
+                  />
                 ))}
               </tbody>
             </table>
@@ -338,11 +402,31 @@ function TradesSection({ run }: { run: BacktestRun }) {
   );
 }
 
-function TradeRow({ trade, run, hasConditions }: { trade: BacktestTrade; run: BacktestRun; hasConditions: boolean }) {
+interface TradeRowProps {
+  trade: BacktestTrade;
+  run: BacktestRun;
+  hasConditions: boolean;
+  selected: boolean;
+  onSelect: () => void;
+}
+
+function TradeRow({ trade, run, hasConditions, selected, onSelect }: TradeRowProps) {
   const reason = BACKTEST_EXIT_REASONS[trade.exitReason];
   const closed = BACKTEST_CLOSED_EXITS.includes(trade.exitReason);
   return (
-    <tr className="table__row" data-exit={trade.exitReason}>
+    <tr
+      className="table__row trades-table__row"
+      data-exit={trade.exitReason}
+      aria-selected={selected}
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onSelect();
+        }
+      }}
+    >
       <td className="cell--main" data-label={t('Senal', 'Signal')}>
         {formatDateTime(trade.signalAt)}
         {trade.activatedAt && (
@@ -352,41 +436,32 @@ function TradeRow({ trade, run, hasConditions }: { trade: BacktestTrade; run: Ba
         )}
       </td>
       <td data-label={t('Entrada', 'Entry')}>
-        {trade.entryAt ? (
-          <>
-            {formatPrice(trade.entryPrice)}
-            <div className="muted small">{formatDateTime(trade.entryAt)}</div>
-          </>
-        ) : (
-          <span className="muted">{t('sin operacion', 'no trade')}</span>
-        )}
+        {trade.entryAt ? formatDateTime(trade.entryAt) : <span className="muted">{t('sin operacion', 'no trade')}</span>}
       </td>
-      <td data-label={t('Salida', 'Exit')}>
+      <td data-label={t('Salida', 'Exit')}>{trade.exitAt ? formatDateTime(trade.exitAt) : <span className="muted">—</span>}</td>
+      <td data-label={t('Motivo', 'Reason')}>
         <span className="exit-tag" data-closed={closed} data-exit={trade.exitReason} title={reason ? t(reason.hint) : undefined}>
           {reason ? t(reason.label) : trade.exitReason}
         </span>
-        {trade.exitAt && (
-          <div className="muted small">
-            {formatPrice(trade.exitPrice)} · {formatDateTime(trade.exitAt)}
-          </div>
-        )}
       </td>
-      <td className="num" data-label="SL / TP">
-        {formatPrice(trade.stopLoss)}
-        <div className="muted small">{formatPrice(trade.takeProfit)}</div>
+      <td className="num" data-label={t('Precio entrada', 'Entry price')}>
+        {formatPrice(trade.entryPrice)}
       </td>
-      <td className="num" data-label={t('Velas', 'Candles')}>
-        {trade.entryAt ? trade.barsHeld : '—'}
+      <td className="num" data-label={t('Precio salida', 'Exit price')}>
+        {formatPrice(trade.exitPrice)}
       </td>
-      <td className="num" data-label={t('Resultado', 'Result')}>
+      <td className="num" data-label="R">
         <span className="pnl" data-tone={pnlTone(trade.rMultiple)}>
           {formatR(trade.rMultiple)}
         </span>
-        <div className="muted small">{formatSignedPercentUnits(trade.returnPct)}</div>
       </td>
-      <td className="num" data-label="MAE / MFE">
-        {formatSignedPercentUnits(trade.maePct === null ? null : -Math.abs(trade.maePct))}
-        <div className="muted small">{formatSignedPercentUnits(trade.mfePct)}</div>
+      <td className="num" data-label={t('Retorno', 'Return')}>
+        <span className="pnl" data-tone={pnlTone(trade.returnPct)}>
+          {formatSignedPercentUnits(trade.returnPct)}
+        </span>
+      </td>
+      <td className="num" data-label={t('Velas', 'Candles')}>
+        {trade.entryAt ? trade.barsHeld : '—'}
       </td>
       {hasConditions && (
         <td data-label={t('Condiciones', 'Conditions')}>
@@ -481,7 +556,8 @@ function RunInfo({ run }: { run: BacktestRun }) {
   );
 }
 
-// Detalle de una corrida (#/backtesting/corrida?id=): metricas de las dos variantes, curva de R, condiciones y trades
+// Detalle de una corrida (#/backtesting/corrida?id=): metricas de la variante elegida, velas con sus trades, tabla de
+// operaciones, cobertura de condiciones y curva de R
 export function BacktestRunPage() {
   const idRun = useHashParams().get('id') ?? '';
   const [pending, setPending] = useState(false);
@@ -491,6 +567,23 @@ export function BacktestRunPage() {
   const run = query.data;
   const runPending = !!run && isBacktestRunPending(run.tagStatus);
   if (runPending !== pending) setPending(runPending);
+
+  // Una variante para tarjetas, grafico y tabla; la seleccion es la posicion del trade en run.trades
+  const [variant, setVariant] = useState<BacktestVariant>(BacktestVariant.TriggerOnly);
+  const [selectedKey, setSelectedKey] = useState<number | null>(null);
+  const chartRef = useRef<HTMLElement>(null);
+  const variantTrades = useMemo(() => tradesOfVariant(run?.trades, variant), [run?.trades, variant]);
+  const hasConditions = (run?.conditions ?? []).length > 0;
+
+  const changeVariant = (next: BacktestVariant) => {
+    setVariant(next);
+    setSelectedKey(null);
+  };
+  // Desde la tabla: el grafico queda arriba, se lo trae a la vista
+  const selectFromTable = (key: number) => {
+    setSelectedKey(key);
+    chartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
 
   return (
     <main className="page">
@@ -508,7 +601,7 @@ export function BacktestRunPage() {
             <div>
               <h1>{run.trigger || run.tagTrigger}</h1>
               <p className="muted small">
-                {run.tagAsset} · {run.tagCandlestickTimeframe} · {run.action || run.tagAction}
+                {run.tagTrigger} · {run.asset || run.tagAsset} · {run.action || run.tagAction} · {run.tagCandlestickTimeframe}
               </p>
             </div>
             <div className="form-actions">
@@ -523,11 +616,11 @@ export function BacktestRunPage() {
             <RunInfo run={run} />
           </section>
 
-          {run.error && (
+          {(run.error || run.tagStatus === BacktestRunStatusTag.Failed) && (
             <div className="error-banner" role="alert">
               <div>
                 <strong>{t('La corrida fallo', 'The run failed')}</strong>
-                <p className="run-error">{run.error}</p>
+                {run.error && <p className="run-error">{run.error}</p>}
                 {run.errorTrackingCode && <p className="tracking">{run.errorTrackingCode}</p>}
               </div>
             </div>
@@ -546,20 +639,35 @@ export function BacktestRunPage() {
 
           {run.results && (
             <>
+              {hasConditions && (
+                <div className="variant-bar">
+                  <span className="muted small">{t('Variante', 'Variant')}</span>
+                  <VariantToggle variant={variant} onChange={changeVariant} />
+                </div>
+              )}
+
               <section className="panel panel--padded">
-                <h2>{t('Metricas', 'Metrics')}</h2>
+                <h2>
+                  {t('Metricas', 'Metrics')}
+                  {hasConditions && <span className="muted"> · {t(BACKTEST_VARIANT_LABELS[variant])}</span>}
+                </h2>
                 <p className="muted small">
                   {t(
                     'Las mismas senales simuladas dos veces. Los resultados son netos de comisiones y deslizamiento y solo cuentan las operaciones cerradas (TP, SL y expiradas). 1R es el riesgo de la operacion (entrada - stop loss).',
                     'The same signals simulated twice. Results are net of fees and slippage and only count closed trades (TP, SL and expired). 1R is the risk of the trade (entry - stop loss).',
                   )}
                 </p>
-                <MetricsTable run={run} />
+                <MetricCards results={run.results} variant={variant} compare={hasConditions} />
+              </section>
+
+              <section ref={chartRef} className="panel panel--padded">
+                <h2>{t('Grafico', 'Chart')}</h2>
+                <ChartSection run={run} trades={variantTrades} selectedKey={selectedKey} onSelect={setSelectedKey} />
               </section>
 
               <section className="panel panel--padded">
-                <h2>{t('R acumulado', 'Cumulative R')}</h2>
-                <BacktestEquityChart trades={run.trades ?? []} />
+                <h2>{t('Operaciones', 'Trades')}</h2>
+                <TradesSection run={run} trades={variantTrades} selectedKey={selectedKey} onSelect={selectFromTable} />
               </section>
 
               <section className="panel panel--padded">
@@ -574,8 +682,8 @@ export function BacktestRunPage() {
               </section>
 
               <section className="panel panel--padded">
-                <h2>{t('Operaciones', 'Trades')}</h2>
-                <TradesSection run={run} />
+                <h2>{t('R acumulado', 'Cumulative R')}</h2>
+                <BacktestEquityChart trades={run.trades ?? []} />
               </section>
             </>
           )}
