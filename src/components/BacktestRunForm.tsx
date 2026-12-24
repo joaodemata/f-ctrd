@@ -35,7 +35,7 @@ function triggerProblem(trigger: Trigger): string | null {
   // Las senales salen de ejecutar el pine_code; /list/triggers lo envia al super usuario, unico que usa esta pantalla
   if (!trigger.pineCode?.trim()) return t('sin codigo Pine', 'no Pine code');
   if (!BACKTEST_ACTION_TAGS.includes(trigger.tagAction)) {
-    return t(`la accion ${trigger.action} no es compra ni venta`, `action ${trigger.tagAction} is not buy or sell`);
+    return t(`la accion ${trigger.action} no tiene sentido de compra o venta`, `action ${trigger.tagAction} has no buy or sell direction`);
   }
   if (trigger.maxCandlestickQty < 1) return t('sin ventana de velas', 'no candle window');
   return null;
