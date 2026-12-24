@@ -11,6 +11,8 @@ F-CTRD is the web frontend of C-TRD (`C:\Users\pc\projects\C-TRD`). It consumes 
 
 C-TRD must be running on `VITE_API_BASE_URL` (default `http://localhost:8080`): `go run .` inside C-TRD.
 
+`npm test` runs the unit tests (Vitest, `*.test.ts` next to the code, Node environment: pure functions only, no DOM).
+
 ## Configuration
 
 Copy `.env.example` to `.env.local`:
@@ -18,6 +20,7 @@ Copy `.env.example` to `.env.local`:
 - `VITE_API_BASE_URL`: base URL of the C-TRD server
 - `VITE_POLL_INTERVAL_MS`: dashboard fallback refresh while the `/ws` websocket is down, `0` disables it. Polling pauses while the tab is hidden
 - `VITE_BIQUOTE_BASE_URL`: base URL of the public biquote API (default `https://biquote.io`)
+- `VITE_MOCK_BACKTEST_BARS`: `true` simulates the candles of a backtest run (`api/mocks/backtestBars.ts`) while C-TRD lacks `/list/backtest_run_bars`; development only
 
 CORS lives in C-TRD (`common/cors.go`). The allowed origins come from `JM_CTRD_CORS_ORIGINS` (comma-separated) and default to `http://localhost:5173`. Serving the frontend from another origin means adding it there.
 
@@ -87,7 +90,7 @@ Same branches and promotion flow as C-TRD: `develop` → `qa` → `sandbox` (pre
 ## Rules for Claude
 
 - Run `npm run build` before saying a task is done, and check the change in the browser against a running C-TRD when it touches the UI.
-- Don't add dependencies without asking (there is no test runner yet; ask before adding Vitest).
+- Don't add dependencies without asking. Run `npm test` when changing code that has tests.
 - Don't edit `.env*` files other than `.env.example`.
 - Changes needed in C-TRD (new endpoints, CORS, query params) follow C-TRD's own `CLAUDE.md` and are done in that repository.
 - Make small, focused changes; don't refactor unrelated code.

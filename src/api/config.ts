@@ -14,3 +14,6 @@ export const biquoteBaseUrl = (import.meta.env.VITE_BIQUOTE_BASE_URL || DEFAULT_
 
 const parsedPoll = Number(import.meta.env.VITE_POLL_INTERVAL_MS ?? DEFAULT_POLL_INTERVAL_MS);
 export const pollIntervalMs = Number.isFinite(parsedPoll) && parsedPoll >= 0 ? parsedPoll : DEFAULT_POLL_INTERVAL_MS;
+
+// Velas simuladas para el grafico de la corrida mientras C-TRD no tenga GET /list/backtest_run_bars (solo desarrollo)
+export const mockBacktestBars = import.meta.env.VITE_MOCK_BACKTEST_BARS === 'true';
