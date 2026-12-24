@@ -288,7 +288,7 @@ export function BacktestCandleChart({
     const shade = withAlpha(theme.accent, 0.1);
     handles.band.setData(
       barTimes.flatMap((time) => {
-        if (time === overlay.activatedAt) return [{ time: asTime(time), value: 1, color: withAlpha(theme.activation, 0.55) }];
+        if (time === overlay.activatedAt) return [{ time: asTime(time), value: 1, color: withAlpha(theme.activation, 0.3) }];
         return time >= overlay.start && time <= overlay.end ? [{ time: asTime(time), value: 1, color: shade }] : [];
       }),
     );
