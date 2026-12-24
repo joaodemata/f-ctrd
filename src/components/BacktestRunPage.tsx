@@ -58,7 +58,7 @@ const count = (key: keyof BacktestMetrics) => (metrics: BacktestMetrics) => Stri
 
 function metricRows(): MetricRow[] {
   return [
-    { group: t('Senales', 'Signals'), label: t('Senales', 'Signals'), hint: t('Velas con CTRD_SIGNAL=1', 'Candles with CTRD_SIGNAL=1'), value: count('signals') },
+    { group: t('Senales', 'Signals'), label: t('Senales', 'Signals'), hint: t('Velas con alerta de entrada del pine_code', 'Candles with an entry alert from the pine_code'), value: count('signals') },
     {
       label: t('Senales saltadas', 'Skipped signals'),
       hint: t('Habia una oportunidad del trigger abierta, como en vivo', 'An opportunity of the trigger was open, as in live'),

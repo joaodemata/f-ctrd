@@ -8,7 +8,6 @@ import {
   BACKTEST_CONDITION_SOURCES,
   BACKTEST_MAX_COST_BPS,
   BACKTEST_MAX_TRIGGERS_PER_REQUEST,
-  BACKTEST_SIGNAL_COLUMN_PREFIX,
   BacktestConditionSource,
   type BacktestDataset,
 } from '../models/backtest';
@@ -31,14 +30,10 @@ interface FieldErrors {
   conditionSource?: string;
 }
 
-// Motivo por el que C-TRD rechazaria simular el trigger con el dataset (backtestTriggerProblems), null si se puede
-function triggerProblem(trigger: Trigger, dataset: BacktestDataset): string | null {
-  if (!(dataset.signalTags ?? []).includes(trigger.tag.toUpperCase())) {
-    return t(
-      `el CSV no tiene ${BACKTEST_SIGNAL_COLUMN_PREFIX}${trigger.tag}`,
-      `the CSV has no ${BACKTEST_SIGNAL_COLUMN_PREFIX}${trigger.tag}`,
-    );
-  }
+// Motivo por el que C-TRD rechazaria simular el trigger (backtestTriggerProblems; asset y temporalidad se filtran aparte), null si se puede
+function triggerProblem(trigger: Trigger): string | null {
+  // Las senales salen de ejecutar el pine_code; /list/triggers lo envia al super usuario, unico que usa esta pantalla
+  if (!trigger.pineCode?.trim()) return t('sin codigo Pine', 'no Pine code');
   if (!BACKTEST_ACTION_TAGS.includes(trigger.tagAction)) {
     return t(`la accion ${trigger.action} no es compra ni venta`, `action ${trigger.tagAction} is not buy or sell`);
   }
@@ -81,7 +76,7 @@ function TriggerChecklist({ dataset, selected, onChange, disabled }: TriggerChec
           (trigger) =>
             trigger.idAsset === dataset.idAsset && trigger.idCandlestickTimeframe === dataset.idCandlestickTimeframe,
         )
-        .map((trigger) => ({ trigger, problem: triggerProblem(trigger, dataset) })),
+        .map((trigger) => ({ trigger, problem: triggerProblem(trigger) })),
     [dataset, triggers.data],
   );
 
@@ -238,8 +233,7 @@ export function BacktestRunForm({ initialDatasetId, onQueued }: BacktestRunFormP
           </option>
           {datasetOptions.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.tagAsset} · {item.candlestickTimeframe} · {(item.signalTags ?? []).length}{' '}
-              {(item.signalTags ?? []).length === 1 ? t('senal', 'signal') : t('senales', 'signals')}
+              {item.tagAsset} · {item.candlestickTimeframe} · {item.rowCount} {t('velas', 'candles')}
             </option>
           ))}
         </select>
