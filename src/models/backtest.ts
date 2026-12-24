@@ -171,8 +171,18 @@ export const BACKTEST_DATASET_MAX_BYTES = 20 << 20;
 export const BACKTEST_DATASET_EXTENSION = '.csv';
 export const BACKTEST_MAX_TRIGGERS_PER_REQUEST = 25;
 export const BACKTEST_MAX_COST_BPS = 500;
-// Acciones que se pueden simular (ActionTagBuy / ActionTagSell)
-export const BACKTEST_ACTION_TAGS: readonly string[] = ['BUY', 'SELL'];
+// Acciones que se pueden simular: las que tienen sentido de compra o venta en C-TRD (cmm.ActionIsLong)
+export const BACKTEST_ACTION_TAGS: readonly string[] = [
+  'BUY',
+  'CALL',
+  'ACCUMULATION',
+  'TO-THE-MOON',
+  'DCA',
+  'SELL',
+  'SHORT',
+  'PUT',
+  'TO-THE-HELL',
+];
 
 // BACKTEST_RUN_STATUS (common/constants.go)
 export const BacktestRunStatusTag = {
