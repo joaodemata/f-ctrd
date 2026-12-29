@@ -52,6 +52,7 @@ interface UploadSummary {
   timeframe: string;
   rowCount: number;
   gaps: number;
+  queuedAgentRuns: number;
 }
 
 function UploadForm({ onUploaded }: UploadFormProps) {
@@ -89,6 +90,7 @@ function UploadForm({ onUploaded }: UploadFormProps) {
         timeframe: timeframe.name,
         rowCount: result.data.rowCount,
         gaps: result.data.gaps?.length ?? 0,
+        queuedAgentRuns: result.data.queuedAgentRuns?.length ?? 0,
       });
     }
   };
@@ -288,6 +290,15 @@ export function BacktestDatasetsPage() {
             <dt>{t('Huecos', 'Gaps')}</dt>
             <dd>{uploaded.gaps}</dd>
           </dl>
+          {uploaded.queuedAgentRuns > 0 && (
+            <p className="small">
+              {t(
+                `Se encolaron ${uploaded.queuedAgentRuns} backtests de triggers de agentes que esperaban este dataset. `,
+                `${uploaded.queuedAgentRuns} backtests of agent triggers waiting for this dataset were queued. `,
+              )}
+              <a href="#/backtesting">{t('Ver corridas', 'See runs')}</a>
+            </p>
+          )}
         </section>
       )}
 

@@ -56,6 +56,82 @@ export function HelpContentEs() {
           <strong>Activa</strong> cuando ambas cosas coinciden antes de que se acabe el tiempo, y se cierra sola al
           vencer (<strong>Finalizada</strong>) o antes con una alerta de cancelacion (<strong>Cancelada</strong>).
         </p>
+
+        <h3>Un ejemplo: el ojeador de futbol</h3>
+        <p>
+          Piensa en un ojeador. Que un jugador haga una buena jugada no basta para ficharlo: primero lo sigue unos
+          partidos y comprueba que todo lo demas acompana. C-TRD hace lo mismo con cada senal.
+        </p>
+        <div className="table-wrap">
+          <table className="table help-table table--cards table--cards-single">
+            <thead>
+              <tr>
+                <th scope="col">En el futbol</th>
+                <th scope="col">En C-TRD</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="cell--main">El ojeador ve a un jugador que destaca en un partido</td>
+                <td data-label="En C-TRD">Llega la alerta del <strong>trigger</strong></td>
+              </tr>
+              <tr>
+                <td className="cell--main">Abre una ficha de seguimiento de ese jugador</td>
+                <td data-label="En C-TRD">Nace la <strong>oportunidad</strong> En Curso, con copia del trigger y sus condiciones</td>
+              </tr>
+              <tr>
+                <td className="cell--main">Lo que mira antes de recomendarlo: forma fisica, actitud, rendimiento en los partidos siguientes</td>
+                <td data-label="En C-TRD">Las <strong>condiciones</strong>: contexto que se consulta cada cierto tiempo</td>
+              </tr>
+              <tr>
+                <td className="cell--main">El criterio con el que decide si cada punto esta bien o mal</td>
+                <td data-label="En C-TRD">El <strong>callback</strong>: lee la respuesta de la API y dice si o no</td>
+              </tr>
+              <tr>
+                <td className="cell--main">Tiene hasta que cierre el mercado de fichajes</td>
+                <td data-label="En C-TRD">La <strong>expiracion</strong>: maximo de velas × duracion de la vela</td>
+              </tr>
+              <tr>
+                <td className="cell--main">Todo cumple antes del cierre: recomienda el fichaje</td>
+                <td data-label="En C-TRD">La oportunidad pasa a <strong>Activa</strong></td>
+              </tr>
+              <tr>
+                <td className="cell--main">Cierra el mercado sin que todo cumpla: archiva la ficha</td>
+                <td data-label="En C-TRD"><strong>Expirada</strong></td>
+              </tr>
+              <tr>
+                <td className="cell--main">La recomendacion sigue en pie hasta que cierra el mercado, aunque despues tenga un mal partido</td>
+                <td data-label="En C-TRD"><strong>Finalizada</strong> al vencer; una Activa no vuelve atras</td>
+              </tr>
+              <tr>
+                <td className="cell--main">Se lesiona o lo ficha otro club: retira la ficha</td>
+                <td data-label="En C-TRD"><strong>Cancelada</strong> con una alerta de cancelacion</td>
+              </tr>
+              <tr>
+                <td className="cell--main">Verlo destacar otra vez no abre una segunda ficha mientras la primera siga abierta</td>
+                <td data-label="En C-TRD"><strong>Una oportunidad viva por trigger</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <More title="Y los agentes de IA? El departamento de scouting">
+          <ul className="help-list">
+            <li>
+              <strong>Los agentes</strong> son el departamento de scouting: a partir de una tesis proponen a quien seguir
+              y con que criterios (un trigger con su codigo Pine y sus condiciones).
+            </li>
+            <li>
+              <strong>El agente financiero (Financial Judge)</strong> es el analista de video: antes de que nadie firme,
+              revisa como habria jugado en partidos pasados (el backtest) y lo aprueba, lo descarta o pide otro informe
+              (un trigger corregido).
+            </li>
+            <li>
+              <strong>El super usuario</strong> es el director deportivo: nada se firma sin su aprobacion en 
+              <a href="#/agentes/revision">Revision de agentes</a>, y su motivo al rechazar es lo que lee el departamento
+              para no volver a proponer lo mismo (ver <SectionLink id="ayuda-agentes">Agentes de IA</SectionLink>).
+            </li>
+          </ul>
+        </More>
       </Section>
 
       <Section id="ayuda-ciclo" title="Ciclo de vida de una oportunidad">
@@ -499,7 +575,8 @@ export function HelpContentEs() {
       <Section id="ayuda-agentes" title="Agentes de IA">
         <p>
           Los agentes convierten ideas de inversion en condiciones y un trigger con su codigo Pine. Todo lo que crean
-          queda <strong>Pendiente de aprobacion</strong> hasta que el super usuario lo revisa.
+          queda pendiente hasta que el super usuario lo revisa: las condiciones, <strong>Pendientes de aprobacion</strong>; el
+          trigger, primero <strong>Pendiente del agente financiero</strong>.
         </p>
         <ol className="help-list">
           <li>
@@ -526,7 +603,20 @@ export function HelpContentEs() {
             <em>Requiere informacion</em> si la tesis no alcanzaba para disenar la senal.
           </li>
           <li>
-            En <a href="#/agentes/revision">Revision de agentes</a> apruebas o rechazas. Mientras esten pendientes, el
+            Cada trigger nuevo se prueba solo: su backtest se encola al crearlo si ya existe el dataset de su asset y
+            temporalidad, o al subir ese dataset en <a href="#/backtesting/datasets">Datasets</a> (costos de 10 pb de
+            comision y 5 pb de deslizamiento). Con el resultado, el agente financiero (Financial Judge) lo aprueba (pasa a{' '}
+            <em>Pendiente de aprobacion</em>), lo rechaza o pide cambios; en esos dos casos queda <em>No aprobado</em> con su
+            resumen en <em>Revisiones</em> y, si pidio cambios, los agentes crean un trigger corregido que vuelve a
+            esperarlo y la corrida pasa a apuntar a el (maximo 2 correcciones por tesis; despues se rechaza). Solo puede
+            aprobar si se cumplen todos los gates, calculados sin IA sobre las operaciones del trigger solo: al menos 10
+            operaciones cerradas, R promedio positivo (tambien en el ultimo 30%), caida maxima de hasta 15R y que el 10%
+            mejor no aporte mas del 70% de la ganancia. Su veredicto, con los gates y el enlace al backtest, es un paso
+            de la corrida. Si el codigo Pine no corre, vuelve al Pine Author sin pasar por el juez.
+          </li>
+          <li>
+            En <a href="#/agentes/revision">Revision de agentes</a> apruebas o rechazas, tambien los que aun esperan al
+            agente financiero (pestana <em>Agente financiero</em>; <em>Ver backtests</em> abre sus corridas). Mientras esten pendientes, el
             cronjob no evalua esas condiciones y el webhook rechaza esos triggers. Cada revision queda en la seccion{' '}
             <em>Revisiones</em> del detalle de la corrida.
           </li>
@@ -565,7 +655,7 @@ export function HelpContentEs() {
             ve, revisa la <SectionLink id="ayuda-visibilidad">visibilidad</SectionLink> del trigger y con que usuario
             iniciaste sesion.
           </dd>
-          <dt>La alerta responde "El trigger esta pendiente de aprobacion" o "no fue aprobado"</dt>
+          <dt>La alerta responde "El trigger esta pendiente de aprobacion", "pendiente del agente financiero" o "no fue aprobado"</dt>
           <dd>
             El trigger lo creo un agente. Apruebalo en <a href="#/agentes/revision">Revision de agentes</a>; uno rechazado
             no vuelve a recibir alertas.
