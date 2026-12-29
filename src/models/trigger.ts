@@ -44,12 +44,15 @@ export interface Trigger extends RecordOwner, RecordVisibility {
 }
 
 // Estados de un trigger (GENERIC_STATUS en common/constants.go). Al actualizar un trigger la version anterior
-// queda Inactiva y borrada logicamente. Los que crea un agente nacen Pendientes de aprobacion: el hook no los
-// dispara hasta que el super usuario los aprueba (Activo) o los rechaza (No aprobado, se conserva sin borrar).
+// queda Inactiva y borrada logicamente. Los que crea un agente nacen Pendientes del agente financiero (el Financial
+// Judge revisa su backtest; si lo aprueba pasan a Pendientes de aprobacion). El hook no los dispara en ninguno de los
+// dos hasta que el super usuario los aprueba (Activo) o los rechaza (No aprobado, se conserva sin borrar).
 // Eliminar uno lo deja Eliminado (sin borrado logico) y cancela las oportunidades en curso de todas sus versiones
 export const TriggerStatusTag = {
   Active: 'STATUS-ACTIVE',
   Inactive: 'STATUS-INACTIVE',
+  // Espera el veredicto del Financial Judge sobre su backtest (el hook lo rechaza con DVHOOK014)
+  PendingFinancialAgent: 'STATUS-PENDING-FINANCIAL-AGENT',
   PendingForApprove: 'STATUS-PENDING-FOR-APPROVE',
   NotApproved: 'STATUS-NOT-APPROVED',
   // Eliminado por el super usuario: el hook no lo dispara (DVHOOK012) y no se puede editar (DVOPR089) hasta revivirlo

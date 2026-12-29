@@ -20,8 +20,11 @@ import { t } from '../i18n/language';
 
 const DEFAULT_LIMIT = 10;
 
+// Los triggers de los agentes esperan primero al Financial Judge (su backtest) y despues la aprobacion; el super usuario
+// puede revisarlos en cualquiera de los dos estados
 const VIEWS = [
   { tag: TriggerStatusTag.PendingForApprove, label: { es: 'Pendientes', en: 'Pending' } },
+  { tag: TriggerStatusTag.PendingFinancialAgent, label: { es: 'Agente financiero', en: 'Financial agent' } },
   { tag: TriggerStatusTag.NotApproved, label: { es: 'No aprobados', en: 'Not approved' } },
 ] as const;
 
@@ -39,15 +42,14 @@ export function AgentReviewPage() {
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   const [conditionsPage, setConditionsPage] = useState(1);
   const [conditionsLimit, setConditionsLimit] = useState(DEFAULT_LIMIT);
-  const pendingView = view === TriggerStatusTag.PendingForApprove;
+  const pendingView = view !== TriggerStatusTag.NotApproved;
+  const financialView = view === TriggerStatusTag.PendingFinancialAgent;
 
   // listTriggers acepta pendientes y no aprobados sin showReferences
   const triggers = useApiQuery((signal) => listTriggers({ limit, page, tagStatus: view }, signal), [limit, page, view]);
-  // Mismo tag en las condiciones (GENERIC_STATUS)
-  const conditionStatus =
-    view === TriggerStatusTag.PendingForApprove
-      ? ConditionReviewStatusTag.PendingForApprove
-      : ConditionReviewStatusTag.NotApproved;
+  // Mismo tag en las condiciones (GENERIC_STATUS). Las condiciones no esperan al agente financiero: siguen pendientes
+  // de aprobacion mientras su trigger lo espera
+  const conditionStatus = pendingView ? ConditionReviewStatusTag.PendingForApprove : ConditionReviewStatusTag.NotApproved;
   const conditions = useApiQuery(
     (signal) => listConditions({ limit: conditionsLimit, page: conditionsPage, tagStatus: conditionStatus }, signal),
     [conditionsLimit, conditionsPage, conditionStatus],
@@ -118,8 +120,8 @@ export function AgentReviewPage() {
           <h1>{t('Revision de agentes', 'Agent review')}</h1>
           <p className="muted small">
             {t(
-              'Las condiciones y triggers que crean los agentes nacen pendientes: el cronjob no evalua esas condiciones y el webhook ignora esos triggers hasta que los apruebes. Revisa cada corrida en ',
-              'Conditions and triggers created by the agents start out pending: the cronjob does not evaluate those conditions and the webhook ignores those triggers until you approve them. Check each run in ',
+              'Las condiciones y triggers que crean los agentes nacen pendientes (los triggers, primero del agente financiero, que juzga su backtest): el cronjob no evalua esas condiciones y el webhook ignora esos triggers hasta que los apruebes. Revisa cada corrida en ',
+              'Conditions and triggers created by the agents start out pending (triggers first wait for the financial agent, which judges their backtest): the cronjob does not evaluate those conditions and the webhook ignores those triggers until you approve them. Check each run in ',
             )}
             <a href="#/agentes/corridas">{t('Corridas de agentes', 'Agent runs')}</a>.
           </p>
@@ -164,6 +166,14 @@ export function AgentReviewPage() {
         <div className="page__head">
           <div>
             <h2 id="review-triggers-title">Triggers{triggers.data ? ` (${triggers.data.page})` : ''}</h2>
+            {financialView && (
+              <p className="muted small">
+                {t(
+                  'Estos triggers esperan el veredicto del agente financiero sobre su backtest: si lo aprueba pasan a Pendientes; si lo rechaza o pide cambios quedan No aprobados (con cambios, el trigger corregido llega aqui). Puedes revisarlos antes sin esperarlo.',
+                  'These triggers are waiting for the financial agent verdict on their backtest: if it approves, they move to Pending; if it rejects or requests changes, they become Not approved (with changes, the corrected trigger arrives here). You can review them earlier without waiting.',
+                )}
+              </p>
+            )}
             {pendingView && (
               <p className="muted small">
                 {t(
@@ -185,22 +195,36 @@ export function AgentReviewPage() {
                   <TriggersTable
                     triggers={triggers.data.triggers}
                     emptyMessage={
-                      pendingView
-                        ? t('No hay triggers pendientes de aprobacion.', 'No triggers pending approval.')
-                        : t('No hay triggers rechazados.', 'No rejected triggers.')
+                      financialView
+                        ? t('No hay triggers esperando al agente financiero.', 'No triggers waiting for the financial agent.')
+                        : pendingView
+                          ? t('No hay triggers pendientes de aprobacion.', 'No triggers pending approval.')
+                          : t('No hay triggers rechazados.', 'No rejected triggers.')
                     }
                     detailActions={
                       pendingView
                         ? (trigger) => (
-                            <ReviewButtons
-                              pendingDecision={decisionFor(trigger.id)}
-                              disabled={reviewing !== null}
-                              approveHint={t(
-                                'Queda Activo y aprueba sus condiciones pendientes',
-                                'Becomes Active and approves its pending conditions',
-                              )}
-                              onDecision={(decision, comment) => void handleTrigger(trigger.id, trigger.name, decision, comment)}
-                            />
+                            <>
+                              <a className="button" href={`#/backtesting?idTrigger=${trigger.id}`}>
+                                {t('Ver backtests', 'See backtests')}
+                              </a>
+                              <ReviewButtons
+                                pendingDecision={decisionFor(trigger.id)}
+                                disabled={reviewing !== null}
+                                approveHint={
+                                  financialView
+                                    ? t(
+                                        'Queda Activo sin esperar al agente financiero y aprueba sus condiciones pendientes',
+                                        'Becomes Active without waiting for the financial agent and approves its pending conditions',
+                                      )
+                                    : t(
+                                        'Queda Activo y aprueba sus condiciones pendientes',
+                                        'Becomes Active and approves its pending conditions',
+                                      )
+                                }
+                                onDecision={(decision, comment) => void handleTrigger(trigger.id, trigger.name, decision, comment)}
+                              />
+                            </>
                           )
                         : undefined
                     }
