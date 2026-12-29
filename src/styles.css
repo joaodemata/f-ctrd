@@ -1071,6 +1071,8 @@ a {
 [data-status='STATUS-PENDING-FINANCIAL-AGENT'],
 [data-status='THESIS-PENDING'],
 [data-status='PROPOSAL-PENDING'],
+[data-status='INSTRUCTION-PENDING'],
+[data-status='REQUEST-PENDING'],
 [data-status='NOTIFICATION-PENDING'],
 [data-status='RUN-NEEDS-INPUT'],
 [data-status='BACKTEST-QUEUED'] {
@@ -1080,18 +1082,22 @@ a {
 [data-status='STATUS-DEAD'],
 [data-status='RUN-FAILED'],
 [data-status='PROPOSAL-REJECTED'],
+[data-status='REQUEST-FAILED'],
 [data-status='BACKTEST-FAILED'],
 [data-status='NOTIFICATION-FAILED'] {
   --tone: var(--status-canceled);
 }
 [data-status='THESIS-PROCESSING'],
 [data-status='RUN-RUNNING'],
+[data-status='REQUEST-RUNNING'],
 [data-status='PROPOSAL-APPROVED'],
 [data-status='BACKTEST-RUNNING'] {
   --tone: var(--status-finished);
 }
 [data-status='THESIS-PROCESSED'],
 [data-status='RUN-SUCCESS'],
+[data-status='INSTRUCTION-CONSUMED'],
+[data-status='REQUEST-DONE'],
 [data-status='PROPOSAL-IMPLEMENTED'],
 [data-status='BACKTEST-SUCCESS'],
 [data-status='NOTIFICATION-SENT'] {
@@ -1127,6 +1133,7 @@ a {
 .status-badge[data-status='STATUS-ACTIVE']::before,
 .status-badge[data-status='THESIS-PROCESSING']::before,
 .status-badge[data-status='RUN-RUNNING']::before,
+.status-badge[data-status='REQUEST-RUNNING']::before,
 .status-badge[data-status='BACKTEST-RUNNING']::before {
   animation: pulse 1.8s ease-out infinite;
 }
@@ -1690,6 +1697,40 @@ a {
 
 .rationale p {
   margin: 6px 0 0;
+}
+
+/* Corridas a demanda: eleccion del flujo */
+.flow-choice {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.flow-choice legend {
+  margin-bottom: 6px;
+  padding: 0;
+}
+
+.flow-choice__option {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+
+.flow-choice__option[data-checked='true'] {
+  border-color: var(--accent);
+}
+
+.flow-choice__option input {
+  margin-top: 3px;
 }
 
 .run-review__comment {

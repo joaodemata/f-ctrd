@@ -593,6 +593,16 @@ export function HelpContentEn() {
             C-TRD validates each output. If Claude is not available, the thesis goes back to the queue.
           </li>
           <li>
+            You don't have to wait for Thursday. In <a href="#/agentes/demanda">On-demand runs</a> you ask for the
+            agents company (analysts, CEO and memo) or the thesis agents (the queue and then the Financial Judge) to run
+            now. The runner checks the requests every 5 minutes and runs one at a time; a pending one can be canceled. At
+            most 5 requests in 24 hours and one open per flow, because they spend the same Claude plan as the weekly run.
+            On the same page you leave <em>instructions</em> for the company (ideas, assets or risks to study, up to 10
+            pending): they start nothing; the next company run, weekly or on demand, reads them, the CEO says in the memo
+            what it did with each one, and they are marked read only if that run succeeds. They guide what the company
+            studies but don't change its rules or quotas.
+          </li>
+          <li>
             In <a href="#/agentes/corridas">Agent runs</a> you see each attempt of each agent, the problems found and
             which conditions and trigger were created. A run can end Successful, Failed or with <em>Needs input</em> if
             the thesis was not enough to design the signal.
