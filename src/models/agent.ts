@@ -131,6 +131,123 @@ export const AGENT_COMPANY_RUN_STATUSES: readonly StatusOption[] = AGENT_RUN_STA
   (status) => status.tag === AgentRunStatusTag.Success || status.tag === AgentRunStatusTag.Failed,
 );
 
+// Espejo de models/agent_instructions_model.go en C-TRD. Instruccion o idea del super usuario para la empresa de
+// agentes: no inicia ninguna corrida, la siguiente corrida de la empresa (la del jueves o una a demanda) la lee como
+// contexto y queda consumida solo si esa corrida termina en RUN-SUCCESS
+export interface AgentInstruction extends RecordOwner {
+  id: ObjectId;
+  instruction: string;
+  // Catalogo AGENT_INSTRUCTION_STATUS
+  idStatus: ObjectId;
+  tagStatus: string;
+  status: string;
+  // Corrida de la empresa que la leyo y cuando, null mientras esta pendiente
+  idCompanyRun: ObjectId | null;
+  consumedAt: string | null;
+  lastUpdatedAt: string;
+  createdDate: string;
+}
+
+// AGENT_INSTRUCTION_STATUS (common/constants.go)
+export const AgentInstructionStatusTag = {
+  Pending: 'INSTRUCTION-PENDING',
+  Consumed: 'INSTRUCTION-CONSUMED',
+} as const;
+
+export const AGENT_INSTRUCTION_STATUSES: readonly StatusOption[] = [
+  { tag: AgentInstructionStatusTag.Pending, label: { es: 'Pendiente', en: 'Pending' } },
+  { tag: AgentInstructionStatusTag.Consumed, label: { es: 'Leida por la empresa', en: 'Read by the company' } },
+];
+
+// Limites de una instruccion (CreateAgentInstructionFormat) y cuantas pendientes puede haber a la vez
+// (AgentInstructionsMaxPending, DVOPR111/DVOPR119)
+export const AGENT_INSTRUCTION_MIN = 10;
+export const AGENT_INSTRUCTION_MAX = 1000;
+export const AGENT_INSTRUCTIONS_MAX_PENDING = 10;
+
+// Espejo de models/agent_run_requests_model.go en C-TRD. Corrida a demanda que pide el super usuario: la API la deja
+// pendiente y el agent_runner del host (cron cada 5 minutos con -poll) la toma, ejecuta el flujo y la cierra
+export interface AgentRunRequest extends RecordOwner {
+  id: ObjectId;
+  // Catalogo AGENT_REQUEST_FLOW
+  idFlow: ObjectId;
+  tagFlow: string;
+  flow: string;
+  // Instruccion creada junto con el pedido (solo en el flujo de la empresa), null si no hay
+  idInstruction: ObjectId | null;
+  // Catalogo AGENT_REQUEST_STATUS
+  idStatus: ObjectId;
+  tagStatus: string;
+  status: string;
+  // null hasta que el runner la toma y la cierra
+  startedAt: string | null;
+  finishedAt: string | null;
+  error: string | null; // motivo si fallo
+  lastUpdatedAt: string;
+  createdDate: string;
+}
+
+// AGENT_REQUEST_FLOW (common/constants.go)
+export const AgentRequestFlowTag = {
+  Company: 'REQUEST-FLOW-COMPANY',
+  Agents: 'REQUEST-FLOW-AGENTS',
+} as const;
+
+export type AgentRequestFlowTag = (typeof AgentRequestFlowTag)[keyof typeof AgentRequestFlowTag];
+
+export const AGENT_REQUEST_FLOWS: readonly { tag: AgentRequestFlowTag; label: Localized; description: Localized }[] = [
+  {
+    tag: AgentRequestFlowTag.Company,
+    label: { es: 'Empresa de agentes', en: 'Agents company' },
+    description: {
+      es: 'Analistas, CEO y memo. Puede llevar una instruccion.',
+      en: 'Analysts, CEO and memo. It can carry an instruction.',
+    },
+  },
+  {
+    tag: AgentRequestFlowTag.Agents,
+    label: { es: 'Agentes de las tesis', en: 'Thesis agents' },
+    description: {
+      es: `La cola de tesis (maximo ${AGENT_THESES_PER_RUN}) y despues el Financial Judge.`,
+      en: `The thesis queue (at most ${AGENT_THESES_PER_RUN}) and then the Financial Judge.`,
+    },
+  },
+];
+
+export function agentRequestFlowLabel(tag: string, name: string): string {
+  const flow = AGENT_REQUEST_FLOWS.find((item) => item.tag === tag);
+  return flow ? t(flow.label) : name || tag;
+}
+
+// AGENT_REQUEST_STATUS (common/constants.go)
+export const AgentRequestStatusTag = {
+  Pending: 'REQUEST-PENDING',
+  Running: 'REQUEST-RUNNING',
+  Done: 'REQUEST-DONE',
+  Failed: 'REQUEST-FAILED',
+} as const;
+
+export const AGENT_REQUEST_STATUSES: readonly StatusOption[] = [
+  { tag: AgentRequestStatusTag.Pending, label: { es: 'Pendiente', en: 'Pending' } },
+  { tag: AgentRequestStatusTag.Running, label: { es: 'En ejecucion', en: 'Running' } },
+  { tag: AgentRequestStatusTag.Done, label: { es: 'Terminada', en: 'Done' } },
+  { tag: AgentRequestStatusTag.Failed, label: { es: 'Fallida', en: 'Failed' } },
+];
+
+// Pendiente o en ejecucion: C-TRD admite una abierta por flujo (DVOPR117)
+export function isAgentRunRequestOpen(tagStatus: string): boolean {
+  return tagStatus === AgentRequestStatusTag.Pending || tagStatus === AgentRequestStatusTag.Running;
+}
+
+// Corridas a demanda por ventana de 24 horas (AgentRunRequestsPerDay, DVOPR118). Las canceladas no cuentan
+export const AGENT_RUN_REQUESTS_PER_DAY = 5;
+export const AGENT_RUN_REQUESTS_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+// Pedidos creados dentro de la ventana, a partir de un listado ordenado del mas reciente al mas antiguo
+export function countRecentAgentRunRequests(requests: readonly Pick<AgentRunRequest, 'createdDate'>[], now: number): number {
+  return requests.filter((request) => now - Date.parse(request.createdDate) <= AGENT_RUN_REQUESTS_WINDOW_MS).length;
+}
+
 // Agentes que registran pasos en la corrida de una tesis (AgentRunStepFormat.agent)
 export const AGENT_NAMES: Readonly<Record<string, string>> = {
   CONDITION_DESIGNER: 'Condition Designer',
