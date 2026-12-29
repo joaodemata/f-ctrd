@@ -43,7 +43,8 @@ export const AgentRunReviewEntity = {
 } as const;
 
 // Revision del super usuario de una condicion o del trigger de la corrida. El comentario (obligatorio al rechazar)
-// es lo que lee la empresa de agentes
+// es lo que lee la empresa de agentes. El Financial Judge tambien deja una (REJECT) al rechazar o pedir cambios, con el
+// comentario "Financial Judge (REJECTED|CHANGES_REQUESTED): ..."
 export interface AgentRunReview {
   entity: string; // AgentRunReviewEntity
   idEntity: ObjectId;
@@ -69,7 +70,8 @@ export interface AgentRun extends RecordOwner {
   tagStatus: string;
   status: string;
   steps: AgentRunStep[] | null;
-  // Condiciones y trigger que creo la corrida (quedan pendientes de aprobacion)
+  // Condiciones y trigger que creo la corrida (quedan pendientes). Si el Financial Judge pide cambios, idTrigger pasa a
+  // ser el trigger corregido; las condiciones que crea una correccion se agregan aunque luego se rechace
   idConditions: ObjectId[] | null;
   idTrigger: ObjectId | null;
   error: string | null;

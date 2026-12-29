@@ -86,6 +86,9 @@ export interface UploadBacktestDatasetData {
   firstBarAt: string;
   lastBarAt: string;
   gaps: BacktestGap[] | null;
+  // Corridas que se encolaron solas para los triggers de los agentes que esperan al agente financiero con este asset
+  // y temporalidad y sin backtest
+  queuedAgentRuns: string[] | null;
 }
 
 // POST /operation/backtest/upload_dataset (multipart): crea o reemplaza el dataset del asset y la temporalidad
