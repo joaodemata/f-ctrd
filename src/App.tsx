@@ -2,6 +2,7 @@ import { useState, type ComponentType } from 'react';
 import { apiBaseUrl } from './api/config';
 import { Disclaimer } from './components/Disclaimer';
 import { AgentCompanyRunsPage } from './components/AgentCompanyRunsPage';
+import { AgentOnDemandPage } from './components/AgentOnDemandPage';
 import { AgentProposalsPage } from './components/AgentProposalsPage';
 import { AgentReviewPage } from './components/AgentReviewPage';
 import { AgentRunsPage } from './components/AgentRunsPage';
@@ -173,6 +174,18 @@ const ROUTES: readonly Route[] = [
     group: 'admin',
     section: 'agents',
     component: AgentCompanyRunsPage,
+    superUser: true,
+  },
+  {
+    path: '/agentes/demanda',
+    label: { es: 'Corridas a demanda', en: 'On-demand runs' },
+    description: {
+      es: 'Correr ahora la empresa o los agentes de las tesis y dejar instrucciones a la empresa',
+      en: 'Run the company or the thesis agents now and leave instructions for the company',
+    },
+    group: 'admin',
+    section: 'agents',
+    component: AgentOnDemandPage,
     superUser: true,
   },
   { path: '/ayuda', label: { es: 'Ayuda', en: 'Help' }, component: HelpPage },

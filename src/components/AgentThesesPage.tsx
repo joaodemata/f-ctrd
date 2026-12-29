@@ -123,8 +123,8 @@ export function AgentThesesPage() {
           <h1>{t('Tesis de agentes', 'Agent theses')}</h1>
           <p className="muted small">
             {t(
-              `Ideas de inversion para los agentes, tuyas o de la empresa de agentes (maximo ${AGENT_THESES_PER_WEEK_BY_AGENT} por semana). Cada jueves en la noche la corrida toma las ${AGENT_THESES_PER_RUN} pendientes mas antiguas, sin prioridad por origen, y crea condiciones y un trigger que quedan pendientes de tu `,
-              `Investment ideas for the agents, yours or from the agents company (at most ${AGENT_THESES_PER_WEEK_BY_AGENT} per week). Every Thursday night the run takes the ${AGENT_THESES_PER_RUN} oldest pending ones, with no priority by origin, and creates conditions and a trigger that wait for your `,
+              `Ideas de inversion para los agentes, tuyas o de la empresa de agentes (maximo ${AGENT_THESES_PER_WEEK_BY_AGENT} por semana). Cada jueves en la noche (o en una corrida a demanda) se toman las ${AGENT_THESES_PER_RUN} pendientes mas antiguas, sin prioridad por origen, y los agentes crean condiciones y un trigger que quedan pendientes de tu `,
+              `Investment ideas for the agents, yours or from the agents company (at most ${AGENT_THESES_PER_WEEK_BY_AGENT} per week). Every Thursday night (or in an on-demand run) the ${AGENT_THESES_PER_RUN} oldest pending ones are taken, with no priority by origin, and the agents create conditions and a trigger that wait for your `,
             )}
             <a href="#/agentes/revision">{t('revision', 'review')}</a>.
           </p>
@@ -135,6 +135,9 @@ export function AgentThesesPage() {
           </a>
           <a className="button" href="#/agentes/empresa">
             {t('Empresa de agentes', 'Agents company')}
+          </a>
+          <a className="button" href="#/agentes/demanda">
+            {t('Correr ahora', 'Run now')}
           </a>
         </div>
       </div>
