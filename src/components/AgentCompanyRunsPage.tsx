@@ -229,9 +229,10 @@ export function AgentCompanyRunsPage() {
           <h1>{t('Empresa de agentes', 'Agents company')}</h1>
           <p className="muted small">
             {t(
-              'Cada jueves en la noche, antes de la cola de tesis, tres analistas proponen ideas y un CEO elige tesis y propuestas y escribe un memo.',
-              'Every Thursday night, before the thesis queue, three analysts propose ideas and a CEO picks theses and proposals and writes a memo.',
+              'Cada jueves en la noche, antes de la cola de tesis, tres analistas proponen ideas y un CEO elige tesis y propuestas y escribe un memo. Tambien puedes pedir una corrida o dejarle instrucciones en ',
+              'Every Thursday night, before the thesis queue, three analysts propose ideas and a CEO picks theses and proposals and writes a memo. You can also request a run or leave it instructions in ',
             )}
+            <a href="#/agentes/demanda">{t('Corridas a demanda', 'On-demand runs')}</a>.
           </p>
         </div>
         <div className="form-actions">
@@ -292,8 +293,8 @@ export function AgentCompanyRunsPage() {
               {hasFilters
                 ? t('No hay corridas con estos filtros.', 'No runs match these filters.')
                 : t(
-                    'Todavia no hay corridas de la empresa de agentes. La proxima es el jueves en la noche.',
-                    'There are no agents company runs yet. The next one is on Thursday night.',
+                    'Todavia no hay corridas de la empresa de agentes. La proxima es el jueves en la noche o cuando pidas una a demanda.',
+                    'There are no agents company runs yet. The next one is on Thursday night or when you request one on demand.',
                   )}
             </p>
           ) : (

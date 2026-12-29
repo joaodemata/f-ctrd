@@ -1,9 +1,19 @@
 import { api } from './client';
 import type { ApiResult } from './types';
-import type { AgentCompanyRun, AgentProposal, AgentRun, AgentThesis, ReviewDecision } from '../models/agent';
+import type {
+  AgentCompanyRun,
+  AgentInstruction,
+  AgentProposal,
+  AgentRequestFlowTag,
+  AgentRun,
+  AgentRunRequest,
+  AgentThesis,
+  ReviewDecision,
+} from '../models/agent';
 
 // Rutas de los agentes para el super usuario (routers/list_route.go y routers/operation_route.go). Las de la
-// corrida (/operation/agent/start_run y finish_run) son del usuario agente y el frontend no las usa
+// corrida (/operation/agent/*: start_run, finish_run, claim_run_request, finish_run_request, judge_trigger) son del
+// usuario agente y el frontend no las usa
 
 // Query params de GET /list/agent_theses (PaginationFormat + ListAgentThesesFormat)
 export interface ListAgentThesesParams {
@@ -102,7 +112,120 @@ export function deleteAgentThesis(
   return api.put<DeleteAgentThesisData>('/operation/delete/agent_thesis', body, { signal });
 }
 
-// PUT /operation/review/condition: solo condiciones pendientes de aprobacion (DVOPR038). No se puede rechazar una
+// Query params de GET /list/agent_instructions (PaginationFormat + ListAgentInstructionsFormat)
+export interface ListAgentInstructionsParams {
+  limit?: number;
+  page?: number;
+  search?: string; // literal, C-TRD lo escapa (texto de la instruccion)
+  tagStatus?: string; // AGENT_INSTRUCTION_STATUS, vacio lista todas
+}
+
+// Las mas recientes primero. `page` es el total de documentos que cumplen el filtro
+export interface ListAgentInstructionsData {
+  instructions: AgentInstruction[];
+  page: number;
+}
+
+export function listAgentInstructions(
+  params: ListAgentInstructionsParams,
+  signal?: AbortSignal,
+): Promise<ApiResult<ListAgentInstructionsData>> {
+  return api.get<ListAgentInstructionsData>('/list/agent_instructions', { query: { ...params }, signal });
+}
+
+// Body de POST /operation/create/agent_instruction: no inicia ninguna corrida. Maximo
+// AGENT_INSTRUCTIONS_MAX_PENDING pendientes (DVOPR111)
+export interface CreateAgentInstructionBody {
+  instruction: string; // 10 a 1000 caracteres
+}
+
+export interface CreateAgentInstructionData {
+  idInstruction: string;
+}
+
+export function createAgentInstruction(
+  body: CreateAgentInstructionBody,
+  signal?: AbortSignal,
+): Promise<ApiResult<CreateAgentInstructionData>> {
+  return api.post<CreateAgentInstructionData>('/operation/create/agent_instruction', body, { signal });
+}
+
+// PUT /operation/delete/agent_instruction: borrado logico, solo de instrucciones pendientes (DVOPR114; inexistente
+// DVOPR113)
+export interface DeleteAgentInstructionBody {
+  idInstruction: string;
+}
+
+export interface DeleteAgentInstructionData {
+  idInstruction: string;
+}
+
+export function deleteAgentInstruction(
+  body: DeleteAgentInstructionBody,
+  signal?: AbortSignal,
+): Promise<ApiResult<DeleteAgentInstructionData>> {
+  return api.put<DeleteAgentInstructionData>('/operation/delete/agent_instruction', body, { signal });
+}
+
+// Query params de GET /list/agent_run_requests (PaginationFormat + ListAgentRunRequestsFormat). No tiene busqueda
+export interface ListAgentRunRequestsParams {
+  limit?: number;
+  page?: number;
+  tagStatus?: string; // AGENT_REQUEST_STATUS
+  tagFlow?: string; // AGENT_REQUEST_FLOW
+}
+
+// Las mas recientes primero. `page` es el total de documentos que cumplen el filtro
+export interface ListAgentRunRequestsData {
+  requests: AgentRunRequest[];
+  page: number;
+}
+
+export function listAgentRunRequests(
+  params: ListAgentRunRequestsParams,
+  signal?: AbortSignal,
+): Promise<ApiResult<ListAgentRunRequestsData>> {
+  return api.get<ListAgentRunRequestsData>('/list/agent_run_requests', { query: { ...params }, signal });
+}
+
+// Body de POST /operation/create/agent_run_request. `instruction` solo con el flujo de la empresa (DVOPR116) y se guarda
+// como una instruccion pendiente (DVOPR119 si ya hay el maximo). Una abierta por flujo (DVOPR117) y
+// AGENT_RUN_REQUESTS_PER_DAY en 24 horas (DVOPR118)
+export interface CreateAgentRunRequestBody {
+  tagFlow: AgentRequestFlowTag;
+  instruction?: string; // 10 a 1000 caracteres
+}
+
+export interface CreateAgentRunRequestData {
+  idRequest: string;
+  idInstruction: string | null;
+}
+
+export function createAgentRunRequest(
+  body: CreateAgentRunRequestBody,
+  signal?: AbortSignal,
+): Promise<ApiResult<CreateAgentRunRequestData>> {
+  return api.post<CreateAgentRunRequestData>('/operation/create/agent_run_request', body, { signal });
+}
+
+// PUT /operation/delete/agent_run_request: cancela una corrida que el runner aun no tomo (DVOPR121; inexistente
+// DVOPR124). Su instruccion, si la tiene, sigue pendiente para la siguiente corrida de la empresa
+export interface DeleteAgentRunRequestBody {
+  idRequest: string;
+}
+
+export interface DeleteAgentRunRequestData {
+  idRequest: string;
+}
+
+export function deleteAgentRunRequest(
+  body: DeleteAgentRunRequestBody,
+  signal?: AbortSignal,
+): Promise<ApiResult<DeleteAgentRunRequestData>> {
+  return api.put<DeleteAgentRunRequestData>('/operation/delete/agent_run_request', body, { signal });
+}
+
+// PUT /operation/review/condition:solo condiciones pendientes de aprobacion (DVOPR038). No se puede rechazar una
 // condicion que usa un trigger no rechazado (DVOPR039). Aprobada queda Inactiva y el cronjob empieza a evaluarla
 export interface ReviewConditionBody {
   idCondition: string;

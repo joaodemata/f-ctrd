@@ -598,6 +598,16 @@ export function HelpContentEs() {
             trigger y el codigo, y C-TRD valida cada salida. Si Claude no esta disponible, la tesis vuelve a la cola.
           </li>
           <li>
+            No hace falta esperar al jueves. En <a href="#/agentes/demanda">Corridas a demanda</a> pides que corra ahora
+            la empresa de agentes (analistas, CEO y memo) o los agentes de las tesis (la cola y despues el agente
+            financiero). El runner revisa los pedidos cada 5 minutos y ejecuta uno a la vez; uno pendiente se puede
+            cancelar. Maximo 5 pedidos en 24 horas y uno abierto por flujo, porque gastan el mismo plan de Claude que la
+            corrida semanal. En la misma pagina dejas <em>instrucciones</em> a la empresa (ideas, assets o riesgos a
+            estudiar, hasta 10 pendientes): no inician nada; las lee la siguiente corrida de la empresa, semanal o a
+            demanda, el CEO dice en el memo que hizo con cada una y quedan leidas solo si esa corrida termina bien.
+            Orientan lo que estudia la empresa pero no cambian sus reglas ni sus cupos.
+          </li>
+          <li>
             En <a href="#/agentes/corridas">Corridas de agentes</a> ves cada intento de cada agente, los problemas que se
             encontraron y que condiciones y trigger se crearon. Una corrida puede terminar Exitosa, Fallida o con{' '}
             <em>Requiere informacion</em> si la tesis no alcanzaba para disenar la senal.
