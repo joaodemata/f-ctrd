@@ -9,6 +9,7 @@ const GENERIC_STATUS_LABELS: Readonly<Record<string, Localized>> = {
   'STATUS-ACTIVE': { es: 'Activo', en: 'Active' },
   'STATUS-INACTIVE': { es: 'Inactivo', en: 'Inactive' },
   'STATUS-DELETED': { es: 'Eliminado', en: 'Deleted' },
+  'STATUS-PENDING-FINANCIAL-AGENT': { es: 'Pendiente del agente financiero', en: 'Pending financial agent' },
   'STATUS-PENDING-FOR-APPROVE': { es: 'Pendiente de aprobacion', en: 'Pending approval' },
   'STATUS-NOT-APPROVED': { es: 'No aprobado', en: 'Not approved' },
   'STATUS-DEAD': { es: 'Eliminado', en: 'Deleted' },

@@ -55,6 +55,82 @@ export function HelpContentEn() {
           <strong>Active</strong> when both line up before time runs out, and it closes by itself when it runs out (
           <strong>Finished</strong>) or earlier with a cancel alert (<strong>Canceled</strong>).
         </p>
+
+        <h3>An example: the football scout</h3>
+        <p>
+          Think of a scout. One good play is not enough to sign a player: the scout first follows them for a few matches
+          and checks that everything else lines up. C-TRD does the same with each signal.
+        </p>
+        <div className="table-wrap">
+          <table className="table help-table table--cards table--cards-single">
+            <thead>
+              <tr>
+                <th scope="col">In football</th>
+                <th scope="col">In C-TRD</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="cell--main">The scout sees a player standing out in a match</td>
+                <td data-label="In C-TRD">The <strong>trigger</strong> alert arrives</td>
+              </tr>
+              <tr>
+                <td className="cell--main">They open a follow-up file on that player</td>
+                <td data-label="In C-TRD">The <strong>opportunity</strong> is born Ongoing, with a copy of the trigger and its conditions</td>
+              </tr>
+              <tr>
+                <td className="cell--main">What they check before recommending the player: fitness, attitude, performance in the next matches</td>
+                <td data-label="In C-TRD">The <strong>conditions</strong>: context queried every so often</td>
+              </tr>
+              <tr>
+                <td className="cell--main">The criterion they use to decide whether each point is good or bad</td>
+                <td data-label="In C-TRD">The <strong>callback</strong>: reads the API response and says yes or no</td>
+              </tr>
+              <tr>
+                <td className="cell--main">They have until the transfer window closes</td>
+                <td data-label="In C-TRD">The <strong>expiration</strong>: max candles × candle duration</td>
+              </tr>
+              <tr>
+                <td className="cell--main">Everything checks out before the window closes: they recommend signing the player</td>
+                <td data-label="In C-TRD">The opportunity becomes <strong>Active</strong></td>
+              </tr>
+              <tr>
+                <td className="cell--main">The window closes before everything checks out: the file is archived</td>
+                <td data-label="In C-TRD"><strong>Expired</strong></td>
+              </tr>
+              <tr>
+                <td className="cell--main">The recommendation stands until the window closes, even if the player then has a bad match</td>
+                <td data-label="In C-TRD"><strong>Finished</strong> when it runs out; an Active one never goes back</td>
+              </tr>
+              <tr>
+                <td className="cell--main">The player gets injured or another club signs them: the file is withdrawn</td>
+                <td data-label="In C-TRD"><strong>Canceled</strong> with a cancel alert</td>
+              </tr>
+              <tr>
+                <td className="cell--main">Seeing the player stand out again does not open a second file while the first one is open</td>
+                <td data-label="In C-TRD"><strong>One live opportunity per trigger</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <More title="And the AI agents? The scouting department">
+          <ul className="help-list">
+            <li>
+              <strong>The agents</strong> are the scouting department: from a thesis they propose whom to follow and with
+              which criteria (a trigger with its Pine code and its conditions).
+            </li>
+            <li>
+              <strong>The financial agent (Financial Judge)</strong> is the video analyst: before anyone signs, it reviews
+              how the player would have done in past matches (the backtest) and approves, discards or asks for another
+              report (a corrected trigger).
+            </li>
+            <li>
+              <strong>The super user</strong> is the sporting director: nothing is signed without their approval in 
+              <a href="#/agentes/revision">Agent review</a>, and their reason when rejecting is what the department reads
+              so it does not propose the same again (see <SectionLink id="ayuda-agentes">AI agents</SectionLink>).
+            </li>
+          </ul>
+        </More>
       </Section>
 
       <Section id="ayuda-ciclo" title="Life cycle of an opportunity">
@@ -493,8 +569,9 @@ export function HelpContentEn() {
 
       <Section id="ayuda-agentes" title="AI agents">
         <p>
-          The agents turn investment ideas into conditions and a trigger with its Pine code. Everything they create stays{' '}
-          <strong>Pending approval</strong> until the super user reviews it.
+          The agents turn investment ideas into conditions and a trigger with its Pine code. Everything they create stays
+          pending until the super user reviews it: conditions as <strong>Pending approval</strong>; the trigger first as{' '}
+          <strong>Pending financial agent</strong>.
         </p>
         <ol className="help-list">
           <li>
@@ -521,7 +598,21 @@ export function HelpContentEn() {
             the thesis was not enough to design the signal.
           </li>
           <li>
-            In <a href="#/agentes/revision">Agent review</a> you approve or reject. While they are pending, the cronjob
+            Every new trigger is tested on its own: its backtest is queued when it is created if the dataset of its asset
+            and timeframe already exists, or when that dataset is uploaded in{' '}
+            <a href="#/backtesting/datasets">Datasets</a> (costs of 10 bps fee and 5 bps slippage). With the result, the
+            financial agent (Financial Judge) approves it (it moves to <em>Pending approval</em>), rejects it or requests
+            changes; in those two cases it becomes <em>Not approved</em> with its summary in <em>Reviews</em> and, if it
+            requested changes, the agents create a corrected trigger that waits for it again and the run points to it (at
+            most 2 corrections per thesis; after that it is rejected). It can only approve if every gate passes,
+            computed without AI on the trades of the trigger alone: at least 10 closed trades, positive average R (also
+            on the last 30%), max drawdown up to 15R and the best 10% contributing no more than 70% of the profit. Its
+            verdict, with the gates and the link to the backtest, is a step of the run. If the Pine code does not run,
+            it goes back to the Pine Author without reaching the judge.
+          </li>
+          <li>
+            In <a href="#/agentes/revision">Agent review</a> you approve or reject, also the ones still waiting for the
+            financial agent (<em>Financial agent</em> tab; <em>See backtests</em> opens their runs). While they are pending, the cronjob
             does not evaluate those conditions and the webhook rejects those triggers. Each review is kept in the{' '}
             <em>Reviews</em> section of the run detail.
           </li>
@@ -560,7 +651,7 @@ export function HelpContentEn() {
             If the opportunity was created but you cannot see it, check the trigger's{' '}
             <SectionLink id="ayuda-visibilidad">visibility</SectionLink> and which user you logged in with.
           </dd>
-          <dt>The alert answers "El trigger esta pendiente de aprobacion" or "no fue aprobado"</dt>
+          <dt>The alert answers "El trigger esta pendiente de aprobacion", "pendiente del agente financiero" or "no fue aprobado"</dt>
           <dd>
             The trigger was created by an agent and is pending approval or was not approved. Approve it in{' '}
             <a href="#/agentes/revision">Agent review</a>; a rejected one never receives alerts again.

@@ -50,10 +50,12 @@ export interface TriggerFields {
 // con la visibilidad enviada
 export type CreateTriggerBody = TriggerFields & VisibilityBody;
 
-// idWebhook es el id que va en la alerta de TradingView; se mantiene entre las versiones del trigger
+// idWebhook es el id que va en la alerta de TradingView; se mantiene entre las versiones del trigger.
+// idBacktestRun solo llega con el trigger de un agente cuando ya existe el dataset de su asset y temporalidad
 export interface CreateTriggerData {
   idTrigger: string;
   idWebhook: string;
+  idBacktestRun: string | null;
 }
 
 export function createTrigger(body: CreateTriggerBody, signal?: AbortSignal): Promise<ApiResult<CreateTriggerData>> {
